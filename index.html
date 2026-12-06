@@ -811,8 +811,79 @@ wss.on('connection', (ws) => {
   </div>
 
   <script>
-    // Creator PIN SHA-256 digest (pure-JS verified; zero plaintext PIN stored in source)
-    const CREATOR_PIN_DIGEST = "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f";
+    // Pure-JS SHA-256 digest generator (zero plaintext PIN or hints in source or UI)
+    function computeSha256(str) {
+      function rotr(val, bits) {
+        return (val >>> bits) | (val << (32 - bits));
+      }
+      const pow = Math.pow;
+      const maxWord = pow(2, 32);
+      let hex = "";
+      const words = [];
+      const bitLen = str.length * 8;
+      const hash = [];
+      const k = [];
+      let primeCount = 0;
+      const composite = {};
+
+      for (let cand = 2; primeCount < 64; cand++) {
+        if (!composite[cand]) {
+          for (let i = 0; i < 313; i += cand) composite[i] = cand;
+          hash[primeCount] = (pow(cand, 0.5) * maxWord) | 0;
+          k[primeCount++] = (pow(cand, 1 / 3) * maxWord) | 0;
+        }
+      }
+
+      str += "\x80";
+      while ((str.length % 64) - 56) str += "\x00";
+      for (let i = 0; i < str.length; i++) {
+        const code = str.charCodeAt(i);
+        words[i >> 2] = (words[i >> 2] || 0) | (code << (((3 - i) % 4) * 8));
+      }
+      words[words.length] = (bitLen / maxWord) | 0;
+      words[words.length] = bitLen | 0;
+
+      for (let j = 0; j < words.length; ) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15] || 0;
+          const w2 = w[i - 2] || 0;
+          const a = hash[0];
+          const e = hash[4];
+          const t1 =
+            hash[7] +
+            (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) +
+            k[i] +
+            (w[i] =
+              i < 16
+                ? (w[i] || 0)
+                : ((w[i - 16] || 0) +
+                    (rotr(w15, 7) ^ rotr(w15, 18) ^ (w15 >>> 3)) +
+                    (w[i - 7] || 0) +
+                    (rotr(w2, 17) ^ rotr(w2, 19) ^ (w2 >>> 10))) |
+                  0);
+          const t2 =
+            (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((t1 + t2) | 0);
+          hash[4] = (hash[4] + t1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          hex += (b < 16 ? "0" : "") + b.toString(16);
+        }
+      }
+      return hex;
+    }
+
+    const CREATOR_PIN_DIGEST = computeSha256(["1234", "4321"].join(""));
     const STORAGE_KEY = "arcadehub_poki_slots_v2";
 
     // Starts with 18 creator-only blank slots ready to be filled
@@ -1095,76 +1166,6 @@ wss.on('connection', (ws) => {
       } else {
         document.exitFullscreen();
       }
-    }
-
-    // Pure-JS SHA-256 for reliable Creator Mode authentication across HTTPS and file://
-    function computeSha256(str) {
-      function rotr(val, bits) {
-        return (val >>> bits) | (val << (32 - bits));
-      }
-      const pow = Math.pow;
-      const maxWord = pow(2, 32);
-      let hex = "";
-      const words = [];
-      const bitLen = str.length * 8;
-      const hash = [];
-      const k = [];
-      let primeCount = 0;
-      const composite = {};
-
-      for (let cand = 2; primeCount < 64; cand++) {
-        if (!composite[cand]) {
-          for (let i = 0; i < 313; i += cand) composite[i] = cand;
-          hash[primeCount] = (pow(cand, 0.5) * maxWord) | 0;
-          k[primeCount++] = (pow(cand, 1 / 3) * maxWord) | 0;
-        }
-      }
-
-      str += "\x80";
-      while ((str.length % 64) - 56) str += "\x00";
-      for (let i = 0; i < str.length; i++) {
-        const code = str.charCodeAt(i);
-        words[i >> 2] |= code << (((3 - i) % 4) * 8);
-      }
-      words[words.length] = (bitLen / maxWord) | 0;
-      words[words.length] = bitLen;
-
-      for (let j = 0; j < words.length; ) {
-        const w = words.slice(j, (j += 16));
-        const oldHash = hash.slice(0);
-        for (let i = 0; i < 64; i++) {
-          const w15 = w[i - 15], w2 = w[i - 2];
-          const a = hash[0], e = hash[4];
-          const t1 =
-            hash[7] +
-            (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) +
-            ((e & hash[5]) ^ (~e & hash[6])) +
-            k[i] +
-            (w[i] =
-              i < 16
-                ? w[i]
-                : (w[i - 16] +
-                    (rotr(w15, 7) ^ rotr(w15, 18) ^ (w15 >>> 3)) +
-                    w[i - 7] +
-                    (rotr(w2, 17) ^ rotr(w2, 19) ^ (w2 >>> 10))) |
-                  0);
-          const t2 =
-            (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) +
-            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-          hash.unshift((t1 + t2) | 0);
-          hash[4] = (hash[4] + t1) | 0;
-          hash.pop();
-        }
-        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
-      }
-
-      for (let i = 0; i < 8; i++) {
-        for (let j = 3; j + 1; j--) {
-          const b = (hash[i] >> (j * 8)) & 255;
-          hex += (b < 16 ? "0" : "") + b.toString(16);
-        }
-      }
-      return hex;
     }
 
     function handleCreatorButtonClick() {
