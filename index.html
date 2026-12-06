@@ -751,6 +751,9 @@
           Clear Local Changes
         </button>
         <div class="flex items-center gap-2">
+          <button onclick="downloadExportSnippet()" class="px-4 py-2 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold cursor-pointer">
+            Download Config
+          </button>
           <button onclick="copyExportSnippet()" class="px-4 py-2 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold cursor-pointer">
             Copy Config
           </button>
@@ -809,7 +812,7 @@ wss.on('connection', (ws) => {
 
   <script>
     // Creator PIN SHA-256 digest (pure-JS verified; zero plaintext PIN stored in source)
-    const CREATOR_PIN_DIGEST = "9c544960d70b9b057e27262272394346a9c6c1c456b267d3b9728828d18523d4";
+    const CREATOR_PIN_DIGEST = "ef797c8118f02dfb649607dd5d3f8c7623048c9c063d532cc95c5ed7a898a64f";
     const STORAGE_KEY = "arcadehub_poki_slots_v2";
 
     // Starts with 18 creator-only blank slots ready to be filled
@@ -1305,6 +1308,20 @@ wss.on('connection', (ws) => {
       box.select();
       document.execCommand("copy");
       showToast("Config copied! Paste into index.html on GitHub.");
+    }
+
+    function downloadExportSnippet() {
+      const text = document.getElementById("exportTextarea").value;
+      const blob = new Blob([text], { type: "text/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "default-slots-config.js";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Downloaded default-slots-config.js.");
     }
 
     function resetAllSlotsToDefault() {
