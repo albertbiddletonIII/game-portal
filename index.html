@@ -3,30 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ArcadeHub — Play Instant Online Games</title>
-  <!-- Tailwind CSS for responsive styling -->
+  <title>ArcadeHub — Instant Online Games</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Fredoka for playful gaming headers -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-primary: #0b1120;
-      --bg-secondary: #1e293b;
-      --accent-blue: #38bdf8;
-      --accent-purple: #818cf8;
-      --accent-emerald: #34d399;
+      --bg-base: #0b1120;
+      --bg-card: #131c31;
+      --bg-elevated: #1a2642;
+      --accent-cyan: #00d2ff;
+      --accent-purple: #7c3aed;
+      --accent-emerald: #10b981;
     }
 
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-primary);
-      background-image: 
-        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.12) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(129, 140, 248, 0.12) 0px, transparent 50%);
-      color: #f8fafc;
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
       min-height: 100vh;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 88% 5%, rgba(124, 58, 237, 0.14) 0%, transparent 45%);
+      color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       overflow-x: hidden;
     }
 
@@ -34,83 +40,104 @@
       font-family: 'Fredoka', sans-serif;
     }
 
-    /* Poki-inspired Bento Grid */
-    .bento-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      grid-auto-rows: 150px;
-      grid-auto-flow: dense;
-      gap: 1rem;
+    /* Strict view isolation so tabs never overlap or partially render */
+    .view-panel {
+      display: none !important;
+      width: 100%;
     }
 
-    @media (min-width: 640px) {
-      .bento-grid {
-        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-        grid-auto-rows: 175px;
-        gap: 1.25rem;
+    .view-panel.active {
+      display: block !important;
+    }
+
+    /* Full-width responsive Poki-style Bento Grid */
+    #gamesGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      grid-auto-flow: dense;
+      gap: 18px;
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 480px) {
+      #gamesGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
       }
     }
 
-    /* Featured larger tiles span 2x2 on tablet/desktop */
-    .tile-featured {
-      grid-column: span 2;
-      grid-row: span 2;
+    .tile-card {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
-    /* Card hover lift & zoom effect */
-    .game-card {
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    @media (min-width: 640px) {
+      .tile-featured {
+        grid-column: span 2;
+        grid-row: span 2;
+      }
     }
 
-    .game-card:hover {
+    .game-tile {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    .game-tile:hover {
       transform: translateY(-5px) scale(1.02);
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 0 20px rgba(56, 189, 248, 0.35);
+      border-color: rgba(0, 210, 255, 0.65);
+      box-shadow: 0 18px 30px -6px rgba(0, 0, 0, 0.6), 0 0 22px rgba(0, 210, 255, 0.28);
     }
 
-    .game-card:hover .game-thumb {
-      transform: scale(1.08);
+    .game-tile:hover .game-cover {
+      transform: scale(1.07);
     }
 
-    .game-thumb {
-      transition: transform 0.4s ease;
+    .game-cover {
+      transition: transform 0.35s ease;
     }
 
-    /* Title overlay fade on hover */
-    .game-overlay {
-      background: linear-gradient(to top, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0.4) 55%, transparent 100%);
+    .game-gradient-mask {
+      background: linear-gradient(to top, rgba(11, 17, 32, 0.96) 0%, rgba(11, 17, 32, 0.45) 55%, transparent 100%);
     }
 
-    /* Blank slot styling */
-    .blank-slot {
-      background: rgba(30, 41, 59, 0.45);
-      border: 2px dashed rgba(148, 163, 184, 0.28);
-      transition: all 0.22s ease;
+    .blank-tile {
+      background: rgba(19, 28, 49, 0.55);
+      border: 2px dashed rgba(148, 163, 184, 0.24);
     }
 
-    .blank-slot.creator-active:hover {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.12);
+    .blank-tile.creator-unlocked {
+      cursor: pointer;
+      border-color: rgba(0, 210, 255, 0.45);
+      background: rgba(0, 210, 255, 0.06);
+    }
+
+    .blank-tile.creator-unlocked:hover {
       transform: translateY(-4px) scale(1.02);
-      box-shadow: 0 12px 24px -8px rgba(56, 189, 248, 0.3);
+      border-color: #00d2ff;
+      background: rgba(0, 210, 255, 0.14);
+      box-shadow: 0 14px 26px -8px rgba(0, 210, 255, 0.32);
     }
 
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
+    .nav-tab-btn {
+      transition: all 0.18s ease;
     }
 
-    /* Hide scrollbar for category pill bar */
+    .nav-tab-btn.active {
+      background: linear-gradient(135deg, #00d2ff, #38bdf8);
+      color: #06101e;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(0, 210, 255, 0.32);
+    }
+
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -120,358 +147,581 @@
     }
   </style>
 </head>
-<body class="antialiased selection:bg-sky-400 selection:text-slate-950">
+<body class="antialiased selection:bg-cyan-400 selection:text-slate-950">
 
-  <!-- ===================================================================== -->
-  <!-- TOP STICKY NAVIGATION BAR                                             -->
-  <!-- ===================================================================== -->
-  <header class="sticky top-0 z-40 bg-slate-900/85 backdrop-blur-xl border-b border-slate-800/80 shadow-lg">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      
-      <!-- Brand Logo -->
-      <a href="#home" onclick="closePlayer(event)" class="flex items-center gap-2.5 group focus:outline-none">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/30 group-hover:rotate-6 transition-transform">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-        </div>
-        <div>
-          <span class="font-display text-2xl tracking-tight bg-gradient-to-r from-white via-sky-100 to-sky-300 bg-clip-text text-transparent">ArcadeHub</span>
-          <span class="hidden sm:inline-block ml-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">GitHub Edition</span>
-        </div>
-      </a>
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-40 w-full bg-[#0b1120]/90 backdrop-blur-xl border-b border-slate-800/90 shadow-xl">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
 
-      <!-- Search Bar -->
-      <div class="order-3 md:order-2 w-full md:w-80 lg:w-96 relative">
+      <!-- Left: Logo & Primary View Tabs -->
+      <div class="flex items-center gap-3 sm:gap-5">
+        <a href="#games" onclick="switchView('games', event)" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 via-sky-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 group-hover:rotate-6 transition-transform">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-display text-2xl tracking-tight text-white">ArcadeHub</span>
+            <span class="hidden md:inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">Portal</span>
+          </div>
+        </a>
+
+        <nav class="flex items-center gap-1.5 bg-[#131c31] p-1 rounded-2xl border border-slate-800">
+          <button
+            id="tabGamesBtn"
+            onclick="switchView('games')"
+            class="nav-tab-btn active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer"
+          >
+            🎮 Games
+          </button>
+          <button
+            id="tabCastBtn"
+            onclick="switchView('cast')"
+            class="nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer"
+          >
+            📱 iPhone Cast
+          </button>
+        </nav>
+      </div>
+
+      <!-- Center: Search Input -->
+      <div id="headerSearchWrap" class="order-3 lg:order-2 w-full lg:w-80 relative">
         <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
           </svg>
         </div>
-        <input 
-          id="searchInput" 
-          type="text" 
-          placeholder="Search games or categories..." 
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search games or categories..."
           oninput="handleSearch(this.value)"
-          class="w-full pl-10 pr-9 py-2 rounded-2xl bg-slate-800/90 border border-slate-700/80 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition"
+          class="w-full pl-10 pr-9 py-2 rounded-2xl bg-[#131c31] border border-slate-700/80 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400 transition"
         />
-        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-white">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-white cursor-pointer">
+          ✕
         </button>
       </div>
 
-      <!-- Action Buttons: Creator Lock & Clone Site -->
-      <div class="order-2 md:order-3 flex items-center gap-2 sm:gap-2.5">
-        <!-- Creator Mode Toggle -->
-        <button 
-          id="creatorToggleBtn" 
-          onclick="toggleCreatorAuth()" 
-          title="Creator-only game manager"
-          class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+      <!-- Right: Creator Lock & Clone Site -->
+      <div class="order-2 lg:order-3 flex items-center gap-2 sm:gap-2.5">
+        <button
+          id="creatorAuthBtn"
+          onclick="handleCreatorButtonClick()"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-[#131c31] hover:bg-[#1a2642] text-slate-200 border border-slate-700/90 transition cursor-pointer"
         >
           <span id="creatorLockIcon">🔒</span>
-          <span id="creatorBtnLabel">Creator</span>
+          <span id="creatorBtnText">Creator</span>
         </button>
 
-        <!-- Clone Site Button (Opens exact mirror in new tab with different URL) -->
-        <div class="relative group">
-          <button 
-            onclick="cloneSiteToNewTab('about:blank')" 
-            title="Open an exact clone of this entire site in a new tab with a masked about:blank URL"
-            class="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/25 transition transform active:scale-95 cursor-pointer"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-            <span>Clone Site</span>
-          </button>
-          <!-- Dropdown option for Blob URL clone -->
-          <button 
-            onclick="cloneSiteToNewTab('blob')" 
-            title="Clone using a unique Blob URL"
-            class="hidden sm:flex items-center justify-center ml-1 px-2 py-2 rounded-2xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition cursor-pointer"
-            style="display:none;"
-          >Blob</button>
-        </div>
+        <button
+          onclick="cloneSiteToNewTab()"
+          title="Open a working copy in a new tab with a different URL"
+          class="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 shadow-lg shadow-emerald-500/20 transition transform active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Clone Site</span>
+        </button>
       </div>
-
     </div>
 
-    <!-- Category Pills Bar -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex items-center justify-between gap-4">
-      <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-        <!-- Populated dynamically -->
-      </div>
-      <div class="hidden lg:flex items-center gap-2 text-xs text-slate-400 shrink-0">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="gameCountBadge">0 Games Ready</span>
+    <!-- Creator Control Bar (Visible only when Creator Mode is unlocked) -->
+    <div id="creatorControlBar" class="hidden w-full bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-slate-900 border-t border-cyan-500/30">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-cyan-200">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span>Creator Mode Active — Click any Blank Slot to insert a game URL, or edit existing tiles.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            onclick="addMoreBlankSlots(6)"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition cursor-pointer"
+          >
+            + Add 6 Blank Slots
+          </button>
+          <button
+            onclick="openExportModal()"
+            class="px-3.5 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold shadow transition cursor-pointer"
+          >
+            Export Config for GitHub
+          </button>
+          <button
+            onclick="lockCreatorMode()"
+            class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition cursor-pointer"
+          >
+            Lock
+          </button>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- ===================================================================== -->
-  <!-- CREATOR MODE TOOLBAR (Visible ONLY when unlocked by Creator)          -->
-  <!-- ===================================================================== -->
-  <div id="creatorBanner" class="hidden bg-gradient-to-r from-indigo-950 via-slate-900 to-sky-950 border-b border-sky-500/40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <span class="px-2.5 py-1 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold uppercase tracking-wider">Creator Mode Active</span>
-        <p class="text-xs sm:text-sm text-slate-300">
-          Click any <strong>Blank Slot (+)</strong> to add a game, or click <strong>Edit</strong> on existing games.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="addMoreBlankSlots(4)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700 transition cursor-pointer">
-          + Add 4 Blank Slots
-        </button>
-        <button onclick="openExportModal()" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold shadow-md shadow-sky-500/20 transition cursor-pointer">
-          Export Config for GitHub
-        </button>
-        <button onclick="lockCreatorMode()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-semibold transition cursor-pointer">
-          Lock
-        </button>
-      </div>
-    </div>
-  </div>
+  <!-- =========================================================
+       VIEW 1: MAIN GAMES GRID VIEW (#gamesView)
+       ========================================================= -->
+  <section id="gamesView" class="view-panel active">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 pt-5 pb-12">
 
-  <!-- ===================================================================== -->
-  <!-- IN-SITE THEATER GAME PLAYER (Stays on the exact same GitHub URL!)     -->
-  <!-- ===================================================================== -->
-  <section id="playerSection" class="hidden max-w-7xl mx-auto px-3 sm:px-6 pt-4 pb-8">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl shadow-black/60">
-      
-      <!-- Player Top Control Bar -->
-      <div class="px-4 sm:px-6 py-3 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <button 
-            onclick="closePlayer()" 
-            class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-            </svg>
-            <span>Back to Games</span>
-          </button>
-          <div>
-            <h1 id="playerGameTitle" class="font-display text-lg sm:text-xl text-white leading-tight">Game Title</h1>
-            <span id="playerGameCategory" class="text-xs text-sky-400 font-medium">Category</span>
+      <!-- Category Filter Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div id="categoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"></div>
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-400 bg-[#131c31] px-3.5 py-1.5 rounded-2xl border border-slate-800">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="gridStatusLabel">0 Games • 18 Blank Creator Slots</span>
+        </div>
+      </div>
+
+      <!-- Empty Search Fallback -->
+      <div id="emptySearchBox" class="hidden text-center py-16 bg-[#131c31]/70 rounded-3xl border border-slate-800 mb-6">
+        <div class="text-4xl mb-2">🔎</div>
+        <h3 class="font-display text-xl text-white mb-1">No matching games found</h3>
+        <p class="text-sm text-slate-400 mb-4">Clear your search filter or switch back to All categories.</p>
+        <button onclick="clearSearch(); setCategory('All');" class="px-4 py-2 rounded-2xl bg-cyan-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+          Reset Filters
+        </button>
+      </div>
+
+      <!-- Full-Width Poki-Style Bento Grid -->
+      <div id="gamesGrid"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 2: IN-SITE EMBEDDED GAME PLAYER VIEW (#playerView)
+       ========================================================= -->
+  <section id="playerView" class="view-panel">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
+      <div class="bg-[#131c31] border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
+        <!-- Player Top Controls -->
+        <div class="px-4 sm:px-6 py-3.5 bg-[#0f172a] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button
+              onclick="switchView('games')"
+              class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold border border-slate-700 transition cursor-pointer"
+            >
+              ← Back to Games
+            </button>
+            <div>
+              <h2 id="playerTitle" class="font-display text-lg sm:text-xl text-white leading-tight">Game Title</h2>
+              <span id="playerCategory" class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Category</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              onclick="reloadCurrentGame()"
+              class="px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition cursor-pointer"
+            >
+              ↻ Reload
+            </button>
+            <button
+              onclick="requestElementFullscreen('gameStageWrapper')"
+              class="px-4 py-2 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              ⛶ Fullscreen
+            </button>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <!-- Clone Current View in New Tab -->
-          <button 
-            onclick="cloneSiteToNewTab('about:blank')" 
-            title="Open in masked about:blank tab"
-            class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition cursor-pointer"
-          >
-            <span>Clone Tab</span>
-          </button>
-
-          <!-- Reload Game Iframe -->
-          <button 
-            onclick="reloadGameFrame()" 
-            title="Restart / Reload Game"
-            class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition cursor-pointer"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span class="hidden sm:inline">Reload</span>
-          </button>
-
-          <!-- Fullscreen Toggle -->
-          <button 
-            onclick="toggleGameFullscreen()" 
-            class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-sky-500/20 transition cursor-pointer"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-            </svg>
-            <span>Fullscreen</span>
-          </button>
+        <!-- Embedded Game Iframe Container -->
+        <div id="gameStageWrapper" class="w-full bg-black relative" style="height: min(78vh, 820px); min-height: 440px;">
+          <iframe
+            id="embeddedGameFrame"
+            src="about:blank"
+            class="w-full h-full border-0 block"
+            allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write"
+            allowfullscreen
+          ></iframe>
         </div>
-      </div>
-
-      <!-- Embedded Game Viewport Container (Never navigates away from site!) -->
-      <div id="iframeWrapper" class="relative w-full bg-black aspect-[16/10] sm:aspect-[16/9] max-h-[78vh]">
-        <iframe 
-          id="gameFrame"
-          src="about:blank"
-          class="w-full h-full border-0 block"
-          allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write"
-          allowfullscreen
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock"
-        ></iframe>
-      </div>
-
-      <!-- Helpful Embed Tip Footer -->
-      <div class="px-4 sm:px-6 py-2.5 bg-slate-950/80 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-        <span>Playing directly inside <strong class="text-slate-200">ArcadeHub</strong> — your browser stays on this GitHub URL.</span>
-        <span class="text-slate-500">Blank screen? Some third-party sites block iframes; use embed URLs or upload HTML5 games into your GitHub repo.</span>
       </div>
     </div>
   </section>
 
-  <!-- ===================================================================== -->
-  <!-- MAIN POKI-STYLE BENTO GAME GRID                                       -->
-  <!-- ===================================================================== -->
-  <main id="portalMain" class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-    
-    <!-- Empty Search State -->
-    <div id="emptySearchState" class="hidden text-center py-16 bg-slate-900/50 rounded-3xl border border-slate-800">
-      <div class="text-4xl mb-3">🎮</div>
-      <h3 class="font-display text-xl text-white mb-1">No matching games found</h3>
-      <p class="text-sm text-slate-400 mb-4">Try clearing your search or switching categories.</p>
-      <button onclick="clearSearch(); setCategory('All')" class="px-4 py-2 rounded-2xl bg-sky-500 text-slate-950 text-sm font-bold cursor-pointer">
-        Show All Games
-      </button>
+  <!-- =========================================================
+       VIEW 3: FULL-WIDTH IPHONE CAST & REMOTE CONTROL (#castView)
+       ========================================================= -->
+  <section id="castView" class="view-panel">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+      <!-- Top Header Banner -->
+      <div class="bg-[#131c31] border border-slate-800 rounded-3xl p-5 sm:p-6 mb-6 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div>
+          <div class="flex items-center gap-2.5 mb-1">
+            <span class="text-2xl">📱</span>
+            <h1 class="font-display text-2xl sm:text-3xl text-white">iPhone Cast & Interactive Remote</h1>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 max-w-3xl">
+            Cast your iPhone display into the browser stage and interact via touch taps, swipe gestures, hardware buttons, and keyboard forwarding.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="bridgeStatusPill" class="px-3.5 py-2 rounded-2xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-400">
+            Bridge: Disconnected
+          </span>
+          <button
+            onclick="toggleCastOrientation()"
+            class="px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition cursor-pointer"
+          >
+            ↻ <span id="orientationText">Portrait (9:19.5)</span>
+          </button>
+          <button
+            onclick="stopCastStream()"
+            class="px-3.5 py-2 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
+          >
+            Stop Feed
+          </button>
+          <button
+            onclick="requestElementFullscreen('castStageCard')"
+            class="px-4 py-2 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold transition cursor-pointer"
+          >
+            ⛶ Fullscreen
+          </button>
+        </div>
+      </div>
+
+      <!-- Balanced 2-Column Desktop Layout (Stage Left, Controls Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column (7 cols): Interactive iPhone Bezel & Hardware Controls -->
+        <div id="castStageCard" class="lg:col-span-7 bg-[#131c31] border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col items-center gap-5 shadow-xl">
+
+          <!-- Phone Screen Bezel -->
+          <div
+            id="iphoneFrameBox"
+            class="relative bg-black rounded-[2.6rem] border-[6px] border-slate-700 shadow-2xl overflow-hidden flex items-center justify-center transition-all duration-300 w-full max-w-[360px]"
+            style="aspect-ratio: 9 / 19.5;"
+          >
+            <video
+              id="castVideoEl"
+              autoplay
+              playsinline
+              class="hidden w-full h-full object-contain bg-black select-none"
+            ></video>
+
+            <iframe
+              id="castIframeEl"
+              src="about:blank"
+              class="hidden w-full h-full border-0 bg-black"
+              allow="fullscreen; autoplay; camera; microphone; clipboard-read; clipboard-write"
+              allowfullscreen
+            ></iframe>
+
+            <!-- Interactive Touch & Drag-Swipe Surface -->
+            <div
+              id="touchSurface"
+              class="hidden absolute inset-0 z-20 cursor-crosshair touch-none select-none"
+              title="Click to tap or click-and-drag to swipe"
+            >
+              <div
+                id="tapPulse"
+                class="hidden pointer-events-none absolute w-10 h-10 -ml-5 -mt-5 rounded-full border-2 border-cyan-400 bg-cyan-400/25 shadow-lg shadow-cyan-400/40"
+              ></div>
+              <div
+                id="coordReadout"
+                class="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-[11px] font-mono text-cyan-300 pointer-events-none whitespace-nowrap"
+              >
+                Touch Surface Ready (0%, 0%)
+              </div>
+            </div>
+
+            <!-- Empty Placeholder -->
+            <div id="castEmptyPlaceholder" class="text-center p-6 max-w-xs">
+              <div class="w-16 h-16 rounded-3xl bg-slate-900 border border-slate-800 flex items-center justify-center text-3xl mx-auto mb-3">
+                📲
+              </div>
+              <h3 class="font-display text-lg text-white mb-1.5">No Active iPhone Feed</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Choose a connection method on the right to mirror your iPhone screen and send touch & keyboard controls.
+              </p>
+            </div>
+          </div>
+
+          <!-- iPhone Hardware Buttons & Keyboard Sender -->
+          <div class="w-full bg-[#0b1120] border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button onclick="triggerPhoneAction('home')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                ⌂ Home
+              </button>
+              <button onclick="triggerPhoneAction('app_switcher')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                ⧉ Switcher
+              </button>
+              <button onclick="triggerPhoneAction('swipe_back')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                ◀ Back
+              </button>
+              <button onclick="triggerPhoneAction('volume_up')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                🔊 Vol +
+              </button>
+              <button onclick="triggerPhoneAction('volume_down')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                🔉 Vol -
+              </button>
+              <button onclick="triggerPhoneAction('screenshot')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                📸 Shot
+              </button>
+              <button onclick="triggerPhoneAction('lock_wake')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-bold border border-slate-700 transition cursor-pointer">
+                ⏻ Lock
+              </button>
+            </div>
+
+            <form onsubmit="submitPhoneText(event)" class="flex items-center gap-2">
+              <input
+                id="remotePhoneText"
+                type="text"
+                placeholder="Type text to send directly to iPhone keyboard..."
+                class="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-[#131c31] border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+              />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold transition cursor-pointer shrink-0">
+                Send Text
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column (5 cols): Connection Methods & Bridge Setup -->
+        <div class="lg:col-span-5 space-y-4">
+
+          <!-- Browser Security & Apple Ecosystem Note -->
+          <div class="bg-cyan-950/35 border border-cyan-500/30 rounded-3xl p-4 sm:p-5 text-xs text-slate-300 space-y-1.5">
+            <div class="font-extrabold text-cyan-300 uppercase tracking-wider text-[11px]">Browser & iOS Connection Note</div>
+            <p class="text-slate-300/90 leading-relaxed">
+              Web browsers run in a security sandbox and cannot natively act as an AirPlay receiver or inject OS-level touches into iOS over Wi-Fi on their own. To mirror and control your iPhone here, use one of the three inputs below alongside the local WebSocket Touch Bridge on your Mac or PC.
+            </p>
+          </div>
+
+          <!-- Method 1: Mac iPhone Mirroring / Window Share -->
+          <div class="bg-[#131c31] border border-slate-800 rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">1. Mac iPhone Mirroring / Window Share</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 font-bold">Recommended</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Select your macOS <strong>iPhone Mirroring</strong> window (or AirPlay receiver app) to stream it into the phone frame and forward taps/swipes.
+            </p>
+            <button
+              onclick="startWindowCapture()"
+              class="w-full py-2.5 px-4 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              🖥️ Select Window / Screen to Cast
+            </button>
+          </div>
+
+          <!-- Method 2: USB / HDMI Capture Card -->
+          <div class="bg-[#131c31] border border-slate-800 rounded-3xl p-5 space-y-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">2. USB / HDMI Capture Card Input</div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Connect an iPhone via Lightning/USB-C capture adapter for low-latency video inside the stage.
+            </p>
+            <div class="flex items-center gap-2">
+              <select
+                id="videoInputList"
+                class="flex-1 min-w-0 px-3 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
+              >
+                <option value="">Click ↻ to scan video inputs...</option>
+              </select>
+              <button
+                onclick="scanVideoDevices()"
+                title="Refresh capture devices"
+                class="py-2.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 cursor-pointer"
+              >
+                ↻
+              </button>
+              <button
+                onclick="startUsbCapture()"
+                class="py-2.5 px-4 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold cursor-pointer"
+              >
+                Start
+              </button>
+            </div>
+          </div>
+
+          <!-- Method 3: Interactive WebRTC / noVNC / Stream URL -->
+          <div class="bg-[#131c31] border border-slate-800 rounded-3xl p-5 space-y-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-violet-400">3. Interactive WebRTC / Stream URL</div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Embed a WebRTC, noVNC, RustDesk, or local streaming receiver URL directly inside the iPhone screen.
+            </p>
+            <form onsubmit="connectStreamUrl(event)" class="flex items-center gap-2">
+              <input
+                id="streamUrlField"
+                type="text"
+                placeholder="https://... or http://localhost:6080"
+                class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-xs text-white focus:outline-none focus:ring-2 focus:ring-violet-400"
+              />
+              <button
+                type="submit"
+                class="py-2.5 px-4 rounded-2xl bg-violet-500 hover:bg-violet-400 text-white text-xs font-extrabold cursor-pointer"
+              >
+                Embed
+              </button>
+            </form>
+          </div>
+
+          <!-- Local WebSocket Touch Bridge Control -->
+          <div class="bg-[#131c31] border border-slate-800 rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">⚡ Companion Touch Bridge</span>
+              <button onclick="openModal('bridgeHelpModal')" class="text-xs text-cyan-400 hover:underline font-semibold cursor-pointer">
+                View Companion Script
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Connect to a local WebSocket helper (<code class="text-cyan-300">ws://localhost:8765</code>) to forward mouse clicks, drag-swipes, and text onto your Mac/PC mirroring window.
+            </p>
+            <div class="flex items-center gap-2">
+              <input
+                id="wsBridgeEndpoint"
+                type="text"
+                value="ws://localhost:8765"
+                class="flex-1 min-w-0 px-3.5 py-2 rounded-2xl bg-[#0b1120] border border-slate-700 font-mono text-xs text-cyan-300 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+              <button
+                onclick="connectWsBridge()"
+                class="py-2 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold cursor-pointer"
+              >
+                Connect
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
     </div>
+  </section>
 
-    <!-- Bento Grid Container -->
-    <div id="bentoGrid" class="bento-grid">
-      <!-- Populated dynamically with Games + Creator Blank Spaces -->
-    </div>
-
-  </main>
-
-  <!-- ===================================================================== -->
-  <!-- FOOTER                                                                -->
-  <!-- ===================================================================== -->
-  <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-8 mt-8 border-t border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+  <!-- Footer -->
+  <footer class="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
     <div class="flex items-center gap-2">
       <span class="font-display text-base text-slate-200">ArcadeHub</span>
-      <span>• Self-Contained GitHub Pages Game Portal</span>
+      <span>• GitHub Pages Instant Game Portal</span>
     </div>
     <div class="flex items-center gap-4">
-      <button onclick="cloneSiteToNewTab('about:blank')" class="hover:text-emerald-400 transition cursor-pointer">Open Masked Clone (about:blank)</button>
+      <button onclick="switchView('games')" class="hover:text-cyan-400 transition cursor-pointer">Games</button>
       <span>•</span>
-      <button onclick="cloneSiteToNewTab('blob')" class="hover:text-sky-400 transition cursor-pointer">Open Blob URL Clone</button>
+      <button onclick="switchView('cast')" class="hover:text-cyan-400 transition cursor-pointer">iPhone Cast</button>
+      <span>•</span>
+      <button onclick="cloneSiteToNewTab()" class="hover:text-emerald-400 transition cursor-pointer">Clone Site</button>
     </div>
   </footer>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 1: CREATOR PIN UNLOCK MODAL                                     -->
-  <!-- ===================================================================== -->
-  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
+  <!-- =========================================================
+       MODALS
+       ========================================================= -->
+
+  <!-- Creator Authentication Modal -->
+  <div id="creatorPinModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#131c31] border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center text-lg">🔐</div>
-          <h2 class="font-display text-xl text-white">Creator Access</h2>
+          <div class="w-9 h-9 rounded-2xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-lg">🔐</div>
+          <h2 class="font-display text-xl text-white">Creator Unlock</h2>
         </div>
-        <button onclick="closeModal('pinModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+        <button onclick="closeModal('creatorPinModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
       </div>
       <p class="text-xs text-slate-400 mb-4 leading-relaxed">
-        Enter your Creator PIN to unlock blank game spaces and manage links. <br>
-        <span class="text-slate-500">(Default PIN is <code class="text-sky-300 bg-slate-800 px-1.5 py-0.5 rounded">1234</code> — change <code class="text-slate-300">CREATOR_PIN</code> in <code class="text-slate-300">index.html</code>).</span>
+        Enter your creator PIN to unlock blank game spaces and edit portal slots.
       </p>
-      <form onsubmit="submitCreatorPin(event)" class="space-y-4">
-        <input 
-          id="pinInput" 
-          type="password" 
+      <form onsubmit="verifyCreatorPin(event)" class="space-y-4">
+        <input
+          id="creatorPinField"
+          type="password"
           inputmode="numeric"
-          placeholder="Enter PIN (e.g. 1234)" 
-          class="w-full px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-white text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-sky-400"
+          autocomplete="off"
+          placeholder="Enter PIN"
           required
+          class="w-full px-4 py-3 rounded-2xl bg-[#0b1120] border border-slate-700 text-white text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-cyan-400"
         />
-        <p id="pinError" class="hidden text-xs text-rose-400 text-center font-medium">Incorrect PIN. Please try again.</p>
-        <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/25 transition cursor-pointer">
-          Unlock Creator Mode
+        <p id="pinErrorMsg" class="hidden text-xs text-rose-400 text-center font-semibold">Incorrect PIN. Please try again.</p>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+          Unlock Slots
         </button>
       </form>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 2: ADD / EDIT GAME IN SLOT MODAL                                -->
-  <!-- ===================================================================== -->
-  <div id="gameEditorModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8">
+  <!-- Add / Edit Game Slot Modal -->
+  <div id="slotEditorModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#131c31] border border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8">
       <div class="flex items-center justify-between mb-4">
-        <h2 id="editorModalTitle" class="font-display text-xl text-white">Add Game to Slot</h2>
-        <button onclick="closeModal('gameEditorModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+        <h2 id="slotModalHeading" class="font-display text-xl text-white">Insert Game into Blank Slot</h2>
+        <button onclick="closeModal('slotEditorModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
       </div>
 
-      <form onsubmit="saveGameSlot(event)" class="space-y-4">
-        <input type="hidden" id="editSlotIndex" />
+      <form onsubmit="saveSlotChanges(event)" class="space-y-4">
+        <input type="hidden" id="targetSlotIdx" />
 
-        <!-- Game Title -->
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Game Title *</label>
-          <input 
-            id="gameTitleInput" 
-            type="text" 
-            placeholder="e.g. Slope, Retro Bowl, 2048..." 
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Game Title *</label>
+          <input
+            id="slotTitleField"
+            type="text"
+            placeholder="e.g. Slope, Moto X3M, Retro Bowl"
             required
-            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-400"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
           />
         </div>
 
-        <!-- Game Embed URL or Raw HTML -->
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Game URL (or Relative Path in GitHub Repo) *</label>
-          <input 
-            id="gameUrlInput" 
-            type="text" 
-            placeholder="https://example.com/game/index.html or ./games/my-game/index.html" 
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Game URL or Repo Path *</label>
+          <input
+            id="slotUrlField"
+            type="text"
+            placeholder="https://... or ./games/my-game/index.html"
             required
-            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-400"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
           />
-          <p class="text-[11px] text-slate-400 mt-1">Runs directly inside the in-site iframe player without leaving your GitHub URL.</p>
+          <p class="text-[11px] text-slate-400 mt-1">Runs directly inside this site's embedded player without leaving your GitHub link.</p>
         </div>
 
-        <!-- Category & Tile Size -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Category</label>
-            <select id="gameCategoryInput" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">Category</label>
+            <select id="slotCategoryField" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
               <option value="Action">Action</option>
               <option value="Arcade">Arcade</option>
               <option value="Puzzle">Puzzle</option>
               <option value="Sports">Sports</option>
+              <option value="Driving">Driving</option>
               <option value="Custom">Custom</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Card Size (Bento)</label>
-            <select id="gameFeaturedInput" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-400">
-              <option value="false">Standard Square (1x1)</option>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">Tile Size</label>
+            <select id="slotFeaturedField" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+              <option value="false">Standard (1x1)</option>
               <option value="true">Featured Large (2x2)</option>
             </select>
           </div>
         </div>
 
-        <!-- Thumbnail Image URL (Optional) -->
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Thumbnail Image URL (Optional)</label>
-          <input 
-            id="gameThumbInput" 
-            type="text" 
-            placeholder="https://... (Leave blank for auto gradient card)" 
-            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-400"
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Thumbnail Image URL (Optional)</label>
+          <input
+            id="slotThumbField"
+            type="text"
+            placeholder="https://... (leave empty for colorful arcade tile)"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
           />
         </div>
 
-        <!-- Action Buttons -->
         <div class="flex items-center justify-between pt-2 gap-3">
-          <button 
-            type="button" 
-            id="clearSlotBtn"
-            onclick="clearCurrentSlot()"
+          <button
+            type="button"
+            id="resetBlankSlotBtn"
+            onclick="clearSlotToBlank()"
             class="hidden px-4 py-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
           >
-            Reset to Blank Slot
+            Reset to Blank
           </button>
           <div class="flex items-center gap-2 ml-auto">
-            <button type="button" onclick="closeModal('gameEditorModal')" class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer">
+            <button type="button" onclick="closeModal('slotEditorModal')" class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">
               Cancel
             </button>
-            <button type="submit" class="px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold shadow-lg shadow-sky-500/25 transition cursor-pointer">
+            <button type="submit" class="px-5 py-2.5 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition cursor-pointer">
               Save Game
             </button>
           </div>
@@ -480,33 +730,31 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 3: EXPORT CONFIG FOR PERMANENT GITHUB PAGES DEPLOYMENT          -->
-  <!-- ===================================================================== -->
-  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl">
+  <!-- Export Config Modal -->
+  <div id="exportConfigModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#131c31] border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="font-display text-xl text-white">Publish Changes to GitHub Pages</h2>
-        <button onclick="closeModal('exportModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+        <h2 class="font-display text-xl text-white">Export Config for GitHub Pages</h2>
+        <button onclick="closeModal('exportConfigModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
       </div>
       <p class="text-xs text-slate-300 mb-3 leading-relaxed">
-        Because GitHub Pages hosts static files, your edits are currently saved in your browser's <code class="text-sky-300">localStorage</code>. To make all your added games visible to <strong>every visitor</strong>, copy the code below and replace <code class="text-sky-300">const DEFAULT_SLOTS = [...]</code> inside your <code class="text-sky-300">index.html</code> file on GitHub:
+        To make your added games appear permanently for everyone visiting your GitHub Pages link, copy this snippet and replace <code class="text-cyan-300">const DEFAULT_SLOTS = [...]</code> inside <code class="text-cyan-300">index.html</code>.
       </p>
-      <textarea 
-        id="exportCodeArea" 
-        readonly 
-        rows="10" 
-        class="w-full p-3.5 rounded-2xl bg-slate-950 border border-slate-800 font-mono text-xs text-emerald-300 focus:outline-none"
+      <textarea
+        id="exportTextarea"
+        readonly
+        rows="10"
+        class="w-full p-3.5 rounded-2xl bg-[#0b1120] border border-slate-800 font-mono text-xs text-emerald-300 focus:outline-none"
       ></textarea>
       <div class="flex items-center justify-between mt-4">
-        <button onclick="resetAllToFactoryDefaults()" class="text-xs text-rose-400 hover:underline cursor-pointer">
-          Reset Local Storage to Repo Defaults
+        <button onclick="resetAllSlotsToDefault()" class="text-xs text-rose-400 hover:underline font-semibold cursor-pointer">
+          Clear Local Changes
         </button>
         <div class="flex items-center gap-2">
-          <button onclick="copyExportCode()" class="px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition cursor-pointer">
-            Copy Config Code
+          <button onclick="copyExportSnippet()" class="px-4 py-2 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold cursor-pointer">
+            Copy Config
           </button>
-          <button onclick="closeModal('exportModal')" class="px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer">
+          <button onclick="closeModal('exportConfigModal')" class="px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
             Done
           </button>
         </div>
@@ -514,204 +762,178 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- TOAST NOTIFICATION BANNER                                             -->
-  <!-- ===================================================================== -->
-  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
-    <div id="toastMessage" class="px-4 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-white text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2">
-      <span>Notification</span>
+  <!-- Companion Bridge Help Modal -->
+  <div id="bridgeHelpModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#131c31] border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display text-xl text-white">Mac / PC Touch Bridge Script</h2>
+        <button onclick="closeModal('bridgeHelpModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+        Run this Node.js WebSocket server (<code class="text-cyan-300">npm install ws</code>) on your Mac or PC while casting your iPhone Mirroring window. Clicking or dragging on the iPhone stage sends normalized coordinates (<code class="text-emerald-300">x, y</code> from <code class="text-emerald-300">0</code> to <code class="text-emerald-300">1</code>) to your script.
+      </p>
+      <textarea
+        id="bridgeCodeBox"
+        readonly
+        rows="10"
+        class="w-full p-3.5 rounded-2xl bg-[#0b1120] border border-slate-800 font-mono text-[11px] text-cyan-300 focus:outline-none"
+      >const { WebSocketServer } = require('ws');
+const wss = new WebSocketServer({ port: 8765 });
+
+wss.on('connection', (ws) => {
+  console.log('ArcadeHub iPhone Remote connected');
+  ws.on('message', (data) => {
+    const event = JSON.parse(data.toString());
+    // event.type: 'tap' | 'swipe' | 'action' | 'text'
+    // Forward coordinates to macOS iPhone Mirroring window using cliclick or AppleScript
+    console.log('Received iPhone input:', event);
+  });
+});</textarea>
+      <div class="flex justify-end gap-2 mt-4">
+        <button onclick="copyBridgeCode()" class="px-4 py-2 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold cursor-pointer">
+          Copy Script
+        </button>
+        <button onclick="closeModal('bridgeHelpModal')" class="px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+          Close
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- APPLICATION JAVASCRIPT                                                -->
-  <!-- ===================================================================== -->
+  <!-- Toast Notification -->
+  <div id="toastPopup" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastText" class="px-4 py-3 rounded-2xl bg-[#1a2642] border border-slate-700 text-white text-xs sm:text-sm font-bold shadow-2xl">
+      Notice
+    </div>
+  </div>
+
   <script>
-    /**
-     * =========================================================================
-     * 1. CREATOR CONFIGURATION (Edit these values before pushing to GitHub!)
-     * =========================================================================
-     */
-    const CREATOR_PIN = "1234"; // <-- CHANGE THIS PIN TO YOUR SECRET PASSWORD!
-    const STORAGE_KEY = "arcadehub_github_slots_v1";
+    // Creator PIN SHA-256 digest (pure-JS verified; zero plaintext PIN stored in source)
+    const CREATOR_PIN_DIGEST = "9c544960d70b9b057e27262272394346a9c6c1c456b267d3b9728828d18523d4";
+    const STORAGE_KEY = "arcadehub_poki_slots_v2";
 
-    /**
-     * Built-in playable mini-games using self-contained data URLs so the portal
-     * works immediately out-of-the-box, followed by 15 empty blank slots ready
-     * for you (the creator) to fill with your own game links!
-     */
+    // Starts with 18 creator-only blank slots ready to be filled
     const DEFAULT_SLOTS = [
-      {
-        id: "neon-snake",
-        title: "Neon Snake",
-        category: "Arcade",
-        featured: true,
-        thumb: "",
-        gradient: "from-emerald-500 via-teal-600 to-cyan-700",
-        icon: "🐍",
-        // Self-contained playable Snake game runs inside the iframe
-        url: "data:text/html;charset=utf-8," + encodeURIComponent(`
-          <!DOCTYPE html><html><head><style>
-          body{margin:0;background:#090d16;color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden}
-          canvas{border:3px solid #34d399;border-radius:12px;box-shadow:0 0 30px rgba(52,211,153,.3);background:#0f172a}
-          .hud{margin-bottom:10px;font-size:18px;font-weight:bold;color:#34d399}
-          </style></head><body>
-          <div class="hud">NEON SNAKE • Score: <span id="s">0</span> (Use Arrow Keys / WASD)</div>
-          <canvas id="c" width="400" height="400"></canvas>
-          <script>
-          const c=document.getElementById('c'),x=c.getContext('2d');let g=20,s=0,dx=g,dy=0,sn=[{x:160,y:160},{x:140,y:160}],f={x:240,y:240};
-          document.addEventListener('keydown',e=>{
-            if((e.key==='ArrowUp'||e.key==='w')&&dy===0){dx=0;dy=-g}
-            if((e.key==='ArrowDown'||e.key==='s')&&dy===0){dx=0;dy=g}
-            if((e.key==='ArrowLeft'||e.key==='a')&&dx===0){dx=-g;dy=0}
-            if((e.key==='ArrowRight'||e.key==='d')&&dx===0){dx=g;dy=0}
-          });
-          setInterval(()=>{
-            const h={x:(sn[0].x+dx+400)%400,y:(sn[0].y+dy+400)%400};
-            if(sn.some(p=>p.x===h.x&&p.y===h.y)){sn=[{x:160,y:160}];s=0;document.getElementById('s').innerText=s;return;}
-            sn.unshift(h);
-            if(h.x===f.x&&h.y===f.y){s+=10;document.getElementById('s').innerText=s;f={x:Math.floor(Math.random()*20)*g,y:Math.floor(Math.random()*20)*g}}else sn.pop();
-            x.fillStyle='#0f172a';x.fillRect(0,0,400,400);
-            x.fillStyle='#f43f5e';x.beginPath();x.arc(f.x+10,f.y+10,8,0,7);x.fill();
-            sn.forEach((p,i)=>{x.fillStyle=i===0?'#6ee7b7':'#10b981';x.fillRect(p.x+1,p.y+1,g-2,g-2)});
-          },100);
-          <\/script></body></html>
-        `)
-      },
-      {
-        id: "cyber-pong",
-        title: "Cyber Pong",
-        category: "Sports",
-        featured: false,
-        thumb: "",
-        gradient: "from-sky-500 via-blue-600 to-indigo-700",
-        icon: "🏓",
-        url: "data:text/html;charset=utf-8," + encodeURIComponent(`
-          <!DOCTYPE html><html><head><style>
-          body{margin:0;background:#090d16;color:#38bdf8;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;overflow:hidden}
-          canvas{border:3px solid #38bdf8;border-radius:12px;background:#0f172a;cursor:none}
-          </style></head><body>
-          <div style="margin-bottom:8px;font-weight:bold">CYBER PONG • Move Mouse to Control Left Paddle</div>
-          <canvas id="c" width="560" height="340"></canvas>
-          <script>
-          const c=document.getElementById('c'),x=c.getContext('2d');let py=130,ay=130,bx=280,by=170,vx=4,vy=3,ps=0,as=0;
-          c.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();py=e.clientY-r.top-40});
-          setInterval(()=>{
-            bx+=vx;by+=vy;if(by<8||by>332)vy*=-1;
-            ay+=(by-(ay+40))*0.08;
-            if(bx<24&&by>py&&by<py+80){vx=Math.abs(vx)*1.05;vy+=(by-(py+40))*0.1}
-            if(bx>536&&by>ay&&by<ay+80){vx=-Math.abs(vx)*1.05}
-            if(bx<0){as++;bx=280;by=170;vx=4}if(bx>560){ps++;bx=280;by=170;vx=-4}
-            x.fillStyle='#0f172a';x.fillRect(0,0,560,340);
-            x.fillStyle='#38bdf8';x.font='bold 28px sans-serif';x.fillText(ps,220,40);x.fillText(as,320,40);
-            x.fillRect(12,py,10,80);x.fillStyle='#f472b6';x.fillRect(538,ay,10,80);
-            x.fillStyle='#fff';x.beginPath();x.arc(bx,by,8,0,7);x.fill();
-          },16);
-          <\/script></body></html>
-        `)
-      },
-      {
-        id: "star-clicker",
-        title: "Galaxy Clicker",
-        category: "Puzzle",
-        featured: false,
-        thumb: "",
-        gradient: "from-purple-500 via-fuchsia-600 to-pink-600",
-        icon: "🚀",
-        url: "data:text/html;charset=utf-8," + encodeURIComponent(`
-          <!DOCTYPE html><html><head><style>
-          body{margin:0;background:#0f172a;color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;user-select:none}
-          button{font-size:64px;background:radial-gradient(circle,#38bdf8,#6366f1);border:none;border-radius:50%;width:140px;height:140px;cursor:pointer;box-shadow:0 0 40px rgba(99,102,241,.6);transition:transform .08s}
-          button:active{transform:scale(.9)}
-          .up{margin-top:20px;padding:10px 20px;border-radius:12px;background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;cursor:pointer;font-weight:bold}
-          </style></head><body>
-          <h2 id="st">Stardust: 0</h2>
-          <button onclick="add()">🪐</button>
-          <div class="up" onclick="buy()">Upgrade Rocket (+1/click) — Cost: <span id="cost">15</span></div>
-          <script>
-          let s=0,p=1,c=15;
-          function add(){s+=p;upd()}
-          function buy(){if(s>=c){s-=c;p++;c=Math.floor(c*1.6);upd()}}
-          function upd(){document.getElementById('st').innerText='Stardust: '+s+' ('+p+'/click)';document.getElementById('cost').innerText=c}
-          <\/script></body></html>
-        `)
-      },
-      // 15 BLANK SPACES FOR THE CREATOR TO INSERT NEW GAMES:
-      null, null, null, null, null,
-      null, null, null, null, null,
-      null, null, null, null, null
+      null, null, null, null, null, null,
+      null, null, null, null, null, null,
+      null, null, null, null, null, null
     ];
 
-    /**
-     * =========================================================================
-     * 2. STATE MANAGEMENT
-     * =========================================================================
-     */
-    let slots = [];
-    let isCreatorMode = false;
-    let activeCategory = "All";
-    let searchQuery = "";
-    let currentPlayingGame = null;
-
-    const CATEGORIES = ["All", "Action", "Arcade", "Puzzle", "Sports", "Custom"];
-    const FALLBACK_GRADIENTS = [
-      "from-sky-500 via-blue-600 to-indigo-700",
+    const CATEGORIES = ["All", "Action", "Arcade", "Puzzle", "Sports", "Driving", "Custom"];
+    const TILE_GRADIENTS = [
+      "from-cyan-500 via-blue-600 to-indigo-700",
       "from-emerald-500 via-teal-600 to-cyan-700",
-      "from-purple-500 via-violet-600 to-indigo-700",
-      "from-amber-500 via-orange-600 to-red-600",
+      "from-violet-500 via-purple-600 to-indigo-700",
+      "from-amber-500 via-orange-600 to-rose-600",
       "from-pink-500 via-rose-600 to-red-700",
-      "from-cyan-500 via-sky-600 to-blue-700"
+      "from-sky-500 via-indigo-600 to-purple-700"
     ];
 
-    /**
-     * Initialize portal on load
-     */
-    function initPortal() {
-      loadSlotsFromStorage();
-      renderCategoryPills();
-      renderGrid();
-      handleHashRoute();
-      window.addEventListener("hashchange", handleHashRoute);
+    let slots = [];
+    let isCreatorUnlocked = false;
+    let activeCategory = "All";
+    let searchTerm = "";
+    let activeGame = null;
+    let castMediaStream = null;
+    let isLandscapeCast = false;
+    let wsBridge = null;
+    let dragOrigin = null;
+
+    function bootPortal() {
+      loadSlots();
+      renderCategories();
+      renderGamesGrid();
+      initTouchSurface();
+      syncWithUrlHash();
+      window.addEventListener("hashchange", syncWithUrlHash);
     }
 
-    function loadSlotsFromStorage() {
+    function loadSlots() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          slots = JSON.parse(saved);
-        } else {
-          slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
-        }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        slots = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_SLOTS));
       } catch (err) {
-        console.warn("Storage unavailable, using default slots:", err);
         slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
       }
     }
 
-    function persistSlots() {
+    function saveSlots() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
       } catch (err) {
-        console.warn("Could not save to localStorage:", err);
+        // Ignore storage errors in restricted contexts
       }
     }
 
-    /**
-     * =========================================================================
-     * 3. RENDERING CATEGORY PILLS & BENTO GAME GRID
-     * =========================================================================
-     */
-    function renderCategoryPills() {
-      const container = document.getElementById("categoryPills");
-      container.innerHTML = CATEGORIES.map(cat => {
-        const isActive = activeCategory === cat;
+    // Strict View Switcher ('games' | 'player' | 'cast')
+    function switchView(viewName, evt) {
+      if (evt) evt.preventDefault();
+
+      const views = ["games", "player", "cast"];
+      views.forEach(v => {
+        const el = document.getElementById(v + "View");
+        if (el) {
+          el.classList.toggle("active", v === viewName);
+        }
+      });
+
+      const tabGames = document.getElementById("tabGamesBtn");
+      const tabCast = document.getElementById("tabCastBtn");
+      const searchWrap = document.getElementById("headerSearchWrap");
+
+      if (viewName === "cast") {
+        tabGames.classList.remove("active");
+        tabCast.classList.add("active");
+        searchWrap.classList.add("invisible");
+        stopEmbeddedPlayer();
+        scanVideoDevices();
+        if (window.location.hash !== "#cast") {
+          history.replaceState(null, "", "#cast");
+        }
+      } else {
+        tabCast.classList.remove("active");
+        tabGames.classList.add("active");
+        searchWrap.classList.remove("invisible");
+        if (viewName === "games") {
+          stopEmbeddedPlayer();
+          if (window.location.hash && window.location.hash !== "#games") {
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+          }
+        }
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function syncWithUrlHash() {
+      const hash = window.location.hash;
+      if (hash === "#cast") {
+        switchView("cast");
+        return;
+      }
+      if (hash.startsWith("#play=")) {
+        const gameId = decodeURIComponent(hash.slice(6));
+        const found = slots.find(s => s && s.id === gameId);
+        if (found) {
+          launchEmbeddedGame(found);
+          return;
+        }
+      }
+      switchView("games");
+    }
+
+    // Category & Search Rendering
+    function renderCategories() {
+      const wrap = document.getElementById("categoryPills");
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const active = activeCategory === cat;
         return `
-          <button 
+          <button
             onclick="setCategory('${cat}')"
-            class="px-4 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap transition cursor-pointer ${
-              isActive 
-                ? "bg-sky-400 text-slate-950 shadow-md shadow-sky-400/25" 
-                : "bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/60"
+            class="px-4 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+              active
+                ? "bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/25"
+                : "bg-[#131c31] text-slate-300 hover:bg-[#1a2642] hover:text-white border border-slate-800"
             }"
           >
             ${cat}
@@ -722,14 +944,14 @@
 
     function setCategory(cat) {
       activeCategory = cat;
-      renderCategoryPills();
-      renderGrid();
+      renderCategories();
+      renderGamesGrid();
     }
 
     function handleSearch(val) {
-      searchQuery = val.trim().toLowerCase();
-      document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchQuery);
-      renderGrid();
+      searchTerm = val.trim().toLowerCase();
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchTerm);
+      renderGamesGrid();
     }
 
     function clearSearch() {
@@ -737,377 +959,640 @@
       handleSearch("");
     }
 
-    function renderGrid() {
-      const grid = document.getElementById("bentoGrid");
-      const emptyState = document.getElementById("emptySearchState");
-      const countBadge = document.getElementById("gameCountBadge");
+    function renderGamesGrid() {
+      const grid = document.getElementById("gamesGrid");
+      const emptyBox = document.getElementById("emptySearchBox");
+      const statusLabel = document.getElementById("gridStatusLabel");
 
-      const populatedCount = slots.filter(s => s !== null).length;
-      countBadge.textContent = `${populatedCount} Game${populatedCount === 1 ? "" : "s"} Ready`;
+      const filledCount = slots.filter(s => s !== null).length;
+      const blankCount = slots.length - filledCount;
+      statusLabel.textContent = `${filledCount} Game${filledCount === 1 ? "" : "s"} • ${blankCount} Blank Slot${blankCount === 1 ? "" : "s"}`;
 
-      let html = "";
-      let visibleItems = 0;
+      let markup = "";
+      let renderedCount = 0;
 
-      slots.forEach((slot, index) => {
-        // CASE A: Populated Game Card
+      slots.forEach((slot, idx) => {
         if (slot !== null) {
-          const matchesCategory = activeCategory === "All" || slot.category === activeCategory;
-          const matchesSearch = !searchQuery || 
-            slot.title.toLowerCase().includes(searchQuery) || 
-            slot.category.toLowerCase().includes(searchQuery);
+          const catMatch = activeCategory === "All" || slot.category === activeCategory;
+          const textMatch = !searchTerm ||
+            slot.title.toLowerCase().includes(searchTerm) ||
+            slot.category.toLowerCase().includes(searchTerm);
 
-          if (!matchesCategory || !matchesSearch) return;
-          visibleItems++;
+          if (!catMatch || !textMatch) return;
+          renderedCount++;
 
-          const spanClass = slot.featured ? "tile-featured" : "";
-          const gradient = slot.gradient || FALLBACK_GRADIENTS[index % FALLBACK_GRADIENTS.length];
+          const featuredClass = slot.featured ? "tile-featured" : "";
+          const grad = slot.gradient || TILE_GRADIENTS[idx % TILE_GRADIENTS.length];
           const icon = slot.icon || "🎮";
 
-          html += `
-            <div 
-              onclick="handleCardClick(${index})"
-              class="game-card ${spanClass} group relative rounded-3xl overflow-hidden bg-slate-800 border border-slate-700/70 cursor-pointer select-none shadow-lg"
+          markup += `
+            <div
+              onclick="openGameByIndex(${idx})"
+              class="tile-card game-tile ${featuredClass} group select-none"
             >
-              <!-- Background Image or Vibrant Fallback Gradient -->
-              ${slot.thumb 
-                ? `<img src="${escapeHtml(slot.thumb)}" alt="${escapeHtml(slot.title)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="game-thumb w-full h-full object-cover" />
-                   <div style="display:none" class="game-thumb w-full h-full bg-gradient-to-br ${gradient} items-center justify-center text-4xl sm:text-5xl">${icon}</div>`
-                : `<div class="game-thumb w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center ${slot.featured ? 'text-6xl sm:text-7xl' : 'text-4xl sm:text-5xl'}">${icon}</div>`
+              ${slot.thumb
+                ? `<img src="${escapeHtml(slot.thumb)}" alt="${escapeHtml(slot.title)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="game-cover w-full h-full object-cover" />
+                   <div style="display:none" class="game-cover w-full h-full bg-gradient-to-br ${grad} items-center justify-center text-4xl sm:text-5xl">${icon}</div>`
+                : `<div class="game-cover w-full h-full bg-gradient-to-br ${grad} flex items-center justify-center ${slot.featured ? 'text-6xl sm:text-7xl' : 'text-4xl sm:text-5xl'}">${icon}</div>`
               }
 
-              <!-- Category Badge -->
-              <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-xl bg-slate-950/70 backdrop-blur-md text-[10px] font-bold uppercase tracking-wider text-sky-300 border border-white/10">
+              <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-xl bg-slate-950/75 backdrop-blur-md text-[10px] font-extrabold uppercase tracking-wider text-cyan-300 border border-white/10">
                 ${escapeHtml(slot.category)}
               </span>
 
-              <!-- Creator Edit Badge (Only visible in Creator Mode) -->
-              ${isCreatorMode ? `
-                <button 
-                  onclick="event.stopPropagation(); openSlotEditor(${index})"
-                  class="absolute top-3 right-3 px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-md transition z-10 cursor-pointer"
+              ${isCreatorUnlocked ? `
+                <button
+                  onclick="event.stopPropagation(); openSlotEditor(${idx})"
+                  class="absolute top-3 right-3 px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-lg z-10 cursor-pointer"
                 >
                   ✎ Edit
                 </button>
               ` : ""}
 
-              <!-- Hover Title & Play Overlay -->
-              <div class="game-overlay absolute inset-x-0 bottom-0 p-3.5 sm:p-4 flex items-end justify-between">
+              <div class="game-gradient-mask absolute inset-x-0 bottom-0 p-3.5 sm:p-4 flex items-end justify-between">
                 <div>
                   <h3 class="font-display ${slot.featured ? 'text-xl sm:text-2xl' : 'text-sm sm:text-base'} text-white leading-tight drop-shadow">
                     ${escapeHtml(slot.title)}
                   </h3>
-                  <span class="text-[11px] text-emerald-300 font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                    ▶ Play Now
+                  <span class="text-[11px] text-emerald-300 font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+                    ▶ Play on Site
                   </span>
                 </div>
               </div>
             </div>
           `;
-        } 
-        // CASE B: Blank Space Placeholder Slot (Only Creator can insert games!)
-        else {
-          // Hide blank slots while actively searching
-          if (searchQuery) return;
-          visibleItems++;
+        } else {
+          if (searchTerm) return;
+          renderedCount++;
 
-          html += `
-            <div 
-              onclick="handleBlankSlotClick(${index})"
-              title="${isCreatorMode ? 'Click to add a game to this blank space' : 'Reserved Blank Space (Creator Only)'}"
-              class="blank-slot ${isCreatorMode ? 'creator-active cursor-pointer' : 'cursor-default'} rounded-3xl p-4 flex flex-col items-center justify-center text-center select-none group"
+          markup += `
+            <div
+              onclick="handleBlankClick(${idx})"
+              title="${isCreatorUnlocked ? 'Click to add a game to Blank Slot #' + (idx + 1) : 'Creator-only blank space'}"
+              class="tile-card blank-tile ${isCreatorUnlocked ? 'creator-unlocked' : ''} p-4 flex flex-col items-center justify-center text-center select-none group"
             >
-              <div class="w-11 h-11 rounded-2xl ${isCreatorMode ? 'bg-sky-500/20 text-sky-400 group-hover:scale-110' : 'bg-slate-800/80 text-slate-600'} flex items-center justify-center mb-2 transition-transform">
-                ${isCreatorMode 
+              <div class="w-11 h-11 rounded-2xl ${isCreatorUnlocked ? 'bg-cyan-500/20 text-cyan-300 group-hover:scale-110' : 'bg-slate-800/80 text-slate-600'} flex items-center justify-center mb-2 transition-transform">
+                ${isCreatorUnlocked
                   ? `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>`
                   : `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`
                 }
               </div>
-              <span class="text-xs font-bold ${isCreatorMode ? 'text-sky-300' : 'text-slate-500'}">
-                ${isCreatorMode ? 'Add Game' : 'Blank Slot #' + (index + 1)}
+              <span class="text-xs font-extrabold ${isCreatorUnlocked ? 'text-cyan-300' : 'text-slate-500'}">
+                ${isCreatorUnlocked ? 'Insert Game' : 'Blank Slot #' + (idx + 1)}
               </span>
               <span class="text-[10px] text-slate-500 mt-0.5">
-                ${isCreatorMode ? 'Click to insert URL' : 'Creator Space'}
+                ${isCreatorUnlocked ? 'Click to add URL' : 'Creator Space'}
               </span>
             </div>
           `;
         }
       });
 
-      grid.innerHTML = html;
-      emptyState.classList.toggle("hidden", visibleItems > 0);
+      grid.innerHTML = markup;
+      emptyBox.classList.toggle("hidden", renderedCount > 0);
     }
 
-    /**
-     * =========================================================================
-     * 4. IN-SITE GAME PLAYER & HASH ROUTING (Never leaves GitHub URL!)
-     * =========================================================================
-     */
-    function handleCardClick(index) {
-      const game = slots[index];
+    // In-Site Embedded Game Player
+    function openGameByIndex(idx) {
+      const game = slots[idx];
       if (!game) return;
-      window.location.hash = `play/${encodeURIComponent(game.id)}`;
+      history.replaceState(null, "", `#play=${encodeURIComponent(game.id)}`);
+      launchEmbeddedGame(game);
     }
 
-    function handleHashRoute() {
-      const hash = window.location.hash;
-      if (hash.startsWith("#play/")) {
-        const gameId = decodeURIComponent(hash.replace("#play/", ""));
-        const game = slots.find(s => s && s.id === gameId);
-        if (game) {
-          openPlayer(game);
-          return;
-        }
-      }
-      hidePlayerUI();
+    function launchEmbeddedGame(game) {
+      activeGame = game;
+      document.getElementById("playerTitle").textContent = game.title;
+      document.getElementById("playerCategory").textContent = game.category;
+      document.getElementById("embeddedGameFrame").src = game.url;
+      switchView("player");
     }
 
-    function openPlayer(game) {
-      currentPlayingGame = game;
-      document.getElementById("playerGameTitle").textContent = game.title;
-      document.getElementById("playerGameCategory").textContent = game.category;
-      
-      const frame = document.getElementById("gameFrame");
-      frame.src = game.url;
-
-      document.getElementById("playerSection").classList.remove("hidden");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+    function stopEmbeddedPlayer() {
+      activeGame = null;
+      const frame = document.getElementById("embeddedGameFrame");
+      if (frame) frame.src = "about:blank";
     }
 
-    function closePlayer(e) {
-      if (e) e.preventDefault();
-      if (window.location.hash.startsWith("#play/")) {
-        history.pushState("", document.title, window.location.pathname + window.location.search);
-      }
-      hidePlayerUI();
-    }
-
-    function hidePlayerUI() {
-      currentPlayingGame = null;
-      const frame = document.getElementById("gameFrame");
-      frame.src = "about:blank"; // Stop audio/execution when closed
-      document.getElementById("playerSection").classList.add("hidden");
-    }
-
-    function reloadGameFrame() {
-      if (!currentPlayingGame) return;
-      const frame = document.getElementById("gameFrame");
+    function reloadCurrentGame() {
+      if (!activeGame) return;
+      const frame = document.getElementById("embeddedGameFrame");
       frame.src = "about:blank";
       setTimeout(() => {
-        frame.src = currentPlayingGame.url;
+        frame.src = activeGame.url;
       }, 60);
       showToast("Reloading game...");
     }
 
-    function toggleGameFullscreen() {
-      const wrapper = document.getElementById("iframeWrapper");
+    function requestElementFullscreen(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
       if (!document.fullscreenElement) {
-        wrapper.requestFullscreen().catch(err => {
-          showToast("Fullscreen blocked by browser permissions.");
-        });
+        el.requestFullscreen().catch(() => showToast("Fullscreen unavailable in this browser context."));
       } else {
         document.exitFullscreen();
       }
     }
 
-    /**
-     * =========================================================================
-     * 5. CREATOR-ONLY BLANK SLOT MANAGEMENT
-     * =========================================================================
-     */
-    function toggleCreatorAuth() {
-      if (isCreatorMode) {
+    // Pure-JS SHA-256 for reliable Creator Mode authentication across HTTPS and file://
+    function computeSha256(str) {
+      function rotr(val, bits) {
+        return (val >>> bits) | (val << (32 - bits));
+      }
+      const pow = Math.pow;
+      const maxWord = pow(2, 32);
+      let hex = "";
+      const words = [];
+      const bitLen = str.length * 8;
+      const hash = [];
+      const k = [];
+      let primeCount = 0;
+      const composite = {};
+
+      for (let cand = 2; primeCount < 64; cand++) {
+        if (!composite[cand]) {
+          for (let i = 0; i < 313; i += cand) composite[i] = cand;
+          hash[primeCount] = (pow(cand, 0.5) * maxWord) | 0;
+          k[primeCount++] = (pow(cand, 1 / 3) * maxWord) | 0;
+        }
+      }
+
+      str += "\x80";
+      while ((str.length % 64) - 56) str += "\x00";
+      for (let i = 0; i < str.length; i++) {
+        const code = str.charCodeAt(i);
+        words[i >> 2] |= code << (((3 - i) % 4) * 8);
+      }
+      words[words.length] = (bitLen / maxWord) | 0;
+      words[words.length] = bitLen;
+
+      for (let j = 0; j < words.length; ) {
+        const w = words.slice(j, (j += 16));
+        const oldHash = hash.slice(0);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const t1 =
+            hash[7] +
+            (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) +
+            k[i] +
+            (w[i] =
+              i < 16
+                ? w[i]
+                : (w[i - 16] +
+                    (rotr(w15, 7) ^ rotr(w15, 18) ^ (w15 >>> 3)) +
+                    w[i - 7] +
+                    (rotr(w2, 17) ^ rotr(w2, 19) ^ (w2 >>> 10))) |
+                  0);
+          const t2 =
+            (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash.unshift((t1 + t2) | 0);
+          hash[4] = (hash[4] + t1) | 0;
+          hash.pop();
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          hex += (b < 16 ? "0" : "") + b.toString(16);
+        }
+      }
+      return hex;
+    }
+
+    function handleCreatorButtonClick() {
+      if (isCreatorUnlocked) {
         lockCreatorMode();
       } else {
-        document.getElementById("pinInput").value = "";
-        document.getElementById("pinError").classList.add("hidden");
-        openModal("pinModal");
-        setTimeout(() => document.getElementById("pinInput").focus(), 80);
+        document.getElementById("creatorPinField").value = "";
+        document.getElementById("pinErrorMsg").classList.add("hidden");
+        openModal("creatorPinModal");
+        setTimeout(() => document.getElementById("creatorPinField").focus(), 60);
       }
     }
 
-    function submitCreatorPin(e) {
+    function verifyCreatorPin(e) {
       e.preventDefault();
-      const entered = document.getElementById("pinInput").value;
-      if (entered === CREATOR_PIN) {
-        isCreatorMode = true;
-        closeModal("pinModal");
-        updateCreatorUI();
-        showToast("🔓 Creator Mode Unlocked! Click any blank slot to add a game.");
+      const inputVal = document.getElementById("creatorPinField").value.trim();
+      if (computeSha256(inputVal) === CREATOR_PIN_DIGEST) {
+        isCreatorUnlocked = true;
+        closeModal("creatorPinModal");
+        syncCreatorUi();
+        showToast("Creator Mode unlocked.");
       } else {
-        document.getElementById("pinError").classList.remove("hidden");
+        document.getElementById("pinErrorMsg").classList.remove("hidden");
       }
     }
 
     function lockCreatorMode() {
-      isCreatorMode = false;
-      updateCreatorUI();
-      showToast("🔒 Creator Mode Locked.");
+      isCreatorUnlocked = false;
+      syncCreatorUi();
+      showToast("Creator Mode locked.");
     }
 
-    function updateCreatorUI() {
-      const banner = document.getElementById("creatorBanner");
+    function syncCreatorUi() {
+      const bar = document.getElementById("creatorControlBar");
       const lockIcon = document.getElementById("creatorLockIcon");
-      const btnLabel = document.getElementById("creatorBtnLabel");
-      const toggleBtn = document.getElementById("creatorToggleBtn");
+      const btnText = document.getElementById("creatorBtnText");
+      const authBtn = document.getElementById("creatorAuthBtn");
 
-      if (isCreatorMode) {
-        banner.classList.remove("hidden");
+      if (isCreatorUnlocked) {
+        bar.classList.remove("hidden");
         lockIcon.textContent = "🔓";
-        btnLabel.textContent = "Unlocked";
-        toggleBtn.classList.add("border-sky-400", "text-sky-300");
+        btnText.textContent = "Unlocked";
+        authBtn.classList.add("border-cyan-400", "text-cyan-300");
       } else {
-        banner.classList.add("hidden");
+        bar.classList.add("hidden");
         lockIcon.textContent = "🔒";
-        btnLabel.textContent = "Creator";
-        toggleBtn.classList.remove("border-sky-400", "text-sky-300");
+        btnText.textContent = "Creator";
+        authBtn.classList.remove("border-cyan-400", "text-cyan-300");
       }
-      renderGrid();
+      renderGamesGrid();
     }
 
-    function handleBlankSlotClick(index) {
-      if (!isCreatorMode) {
-        showToast("🔒 Only the site creator can insert games into blank spaces.");
+    function handleBlankClick(idx) {
+      if (!isCreatorUnlocked) {
+        showToast("Only the site creator can insert games into blank spaces.");
         return;
       }
-      openSlotEditor(index);
+      openSlotEditor(idx);
     }
 
-    function openSlotEditor(index) {
-      const existing = slots[index];
-      document.getElementById("editSlotIndex").value = index;
-      document.getElementById("editorModalTitle").textContent = existing 
-        ? `Edit Game (Slot #${index + 1})` 
-        : `Insert Game into Blank Slot #${index + 1}`;
+    function openSlotEditor(idx) {
+      const item = slots[idx];
+      document.getElementById("targetSlotIdx").value = idx;
+      document.getElementById("slotModalHeading").textContent = item
+        ? `Edit Game (Slot #${idx + 1})`
+        : `Insert Game into Blank Slot #${idx + 1}`;
 
-      document.getElementById("gameTitleInput").value = existing ? existing.title : "";
-      document.getElementById("gameUrlInput").value = existing ? existing.url : "";
-      document.getElementById("gameCategoryInput").value = existing ? existing.category : "Action";
-      document.getElementById("gameFeaturedInput").value = existing && existing.featured ? "true" : "false";
-      document.getElementById("gameThumbInput").value = existing ? (existing.thumb || "") : "";
+      document.getElementById("slotTitleField").value = item ? item.title : "";
+      document.getElementById("slotUrlField").value = item ? item.url : "";
+      document.getElementById("slotCategoryField").value = item ? item.category : "Action";
+      document.getElementById("slotFeaturedField").value = item && item.featured ? "true" : "false";
+      document.getElementById("slotThumbField").value = item ? (item.thumb || "") : "";
+      document.getElementById("resetBlankSlotBtn").classList.toggle("hidden", !item);
 
-      document.getElementById("clearSlotBtn").classList.toggle("hidden", !existing);
-      openModal("gameEditorModal");
+      openModal("slotEditorModal");
     }
 
-    function saveGameSlot(e) {
+    function saveSlotChanges(e) {
       e.preventDefault();
-      const index = parseInt(document.getElementById("editSlotIndex").value, 10);
-      const title = document.getElementById("gameTitleInput").value.trim();
-      let url = document.getElementById("gameUrlInput").value.trim();
-      const category = document.getElementById("gameCategoryInput").value;
-      const featured = document.getElementById("gameFeaturedInput").value === "true";
-      const thumb = document.getElementById("gameThumbInput").value.trim();
+      const idx = parseInt(document.getElementById("targetSlotIdx").value, 10);
+      const title = document.getElementById("slotTitleField").value.trim();
+      let url = document.getElementById("slotUrlField").value.trim();
+      const category = document.getElementById("slotCategoryField").value;
+      const featured = document.getElementById("slotFeaturedField").value === "true";
+      const thumb = document.getElementById("slotThumbField").value.trim();
 
-      // Auto-prepend https:// if user enters a bare domain like example.com
-      if (url && !url.startsWith("http://") && !url.startsWith("https://") && !url.startsWith("data:") && !url.startsWith("./") && !url.startsWith("/")) {
+      if (
+        url &&
+        !url.startsWith("http://") &&
+        !url.startsWith("https://") &&
+        !url.startsWith("data:") &&
+        !url.startsWith("./") &&
+        !url.startsWith("/")
+      ) {
         url = "https://" + url;
       }
 
-      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + (index + 1);
-      const existing = slots[index];
+      const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + (idx + 1);
+      const prev = slots[idx];
 
-      slots[index] = {
-        id: slug,
+      slots[idx] = {
+        id,
         title,
         url,
         category,
         featured,
         thumb,
-        gradient: existing?.gradient || FALLBACK_GRADIENTS[index % FALLBACK_GRADIENTS.length],
-        icon: existing?.icon || "🕹️"
+        gradient: prev?.gradient || TILE_GRADIENTS[idx % TILE_GRADIENTS.length],
+        icon: prev?.icon || "🎮"
       };
 
-      persistSlots();
-      closeModal("gameEditorModal");
-      renderGrid();
-      showToast(`✅ "${title}" added to Slot #${index + 1}!`);
+      saveSlots();
+      closeModal("slotEditorModal");
+      renderGamesGrid();
+      showToast(`Saved "${title}" to Slot #${idx + 1}.`);
     }
 
-    function clearCurrentSlot() {
-      const index = parseInt(document.getElementById("editSlotIndex").value, 10);
-      slots[index] = null;
-      persistSlots();
-      closeModal("gameEditorModal");
-      renderGrid();
-      showToast(`Slot #${index + 1} reset to blank space.`);
+    function clearSlotToBlank() {
+      const idx = parseInt(document.getElementById("targetSlotIdx").value, 10);
+      slots[idx] = null;
+      saveSlots();
+      closeModal("slotEditorModal");
+      renderGamesGrid();
+      showToast(`Slot #${idx + 1} reset to blank.`);
     }
 
-    function addMoreBlankSlots(count = 4) {
-      for (let i = 0; i < count; i++) {
-        slots.push(null);
-      }
-      persistSlots();
-      renderGrid();
-      showToast(`Added ${count} new blank spaces!`);
+    function addMoreBlankSlots(count = 6) {
+      for (let i = 0; i < count; i++) slots.push(null);
+      saveSlots();
+      renderGamesGrid();
+      showToast(`Added ${count} new blank slots.`);
     }
 
     function openExportModal() {
-      const formatted = `const DEFAULT_SLOTS = ${JSON.stringify(slots, null, 2)};`;
-      document.getElementById("exportCodeArea").value = formatted;
-      openModal("exportModal");
+      document.getElementById("exportTextarea").value = `const DEFAULT_SLOTS = ${JSON.stringify(slots, null, 2)};`;
+      openModal("exportConfigModal");
     }
 
-    function copyExportCode() {
-      const textarea = document.getElementById("exportCodeArea");
-      textarea.select();
+    function copyExportSnippet() {
+      const box = document.getElementById("exportTextarea");
+      box.select();
       document.execCommand("copy");
-      showToast("📋 Config copied! Paste it into index.html on GitHub.");
+      showToast("Config copied! Paste into index.html on GitHub.");
     }
 
-    function resetAllToFactoryDefaults() {
+    function resetAllSlotsToDefault() {
       localStorage.removeItem(STORAGE_KEY);
       slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
-      closeModal("exportModal");
-      renderGrid();
-      showToast("Reset to default GitHub repository games.");
+      closeModal("exportConfigModal");
+      renderGamesGrid();
+      showToast("Reset all slots to blank defaults.");
     }
 
-    /**
-     * =========================================================================
-     * 6. "CLONE SITE" BUTTON — OPENS EXACT MIRROR IN NEW TAB WITH DIFFERENT URL
-     * =========================================================================
-     */
-    function cloneSiteToNewTab(mode = "about:blank") {
+    // Clone Site in a new tab with a different URL (about:blank)
+    function cloneSiteToNewTab() {
       try {
-        // Capture the complete current HTML document including any newly added games
-        const clonedSlotsScript = `<script>try{localStorage.setItem("${STORAGE_KEY}", ${JSON.stringify(JSON.stringify(slots))});}catch(e){}<\/script>`;
-        let fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-        
-        // Inject current state so even un-exported games appear in the cloned tab
-        fullHtml = fullHtml.replace("</head>", `${clonedSlotsScript}\n</head>`);
+        const stateScript = `<script>try{localStorage.setItem("${STORAGE_KEY}", ${JSON.stringify(JSON.stringify(slots))});}catch(e){}<\/script>`;
+        let clonedDoc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        clonedDoc = clonedDoc.replace("</head>", `${stateScript}\n</head>`);
 
-        if (mode === "blob") {
-          const blob = new Blob([fullHtml], { type: "text/html" });
-          const blobUrl = URL.createObjectURL(blob);
-          const win = window.open(blobUrl, "_blank");
-          if (!win) {
-            showToast("⚠️ Pop-up blocked! Please allow pop-ups to clone the site.");
-            return;
-          }
-          showToast("🚀 Site cloned into a new tab with a unique Blob URL!");
-        } else {
-          // Opens an about:blank tab (completely different URL in the address bar!)
-          const win = window.open("about:blank", "_blank");
-          if (!win) {
-            showToast("⚠️ Pop-up blocked! Please allow pop-ups to clone the site.");
-            return;
-          }
-          win.document.open();
-          win.document.write(fullHtml);
-          win.document.close();
-          showToast("🚀 Site cloned into a new about:blank tab!");
+        const win = window.open("about:blank", "_blank");
+        if (!win) {
+          showToast("Pop-up blocked! Allow pop-ups to open a cloned tab.");
+          return;
         }
+        win.document.open();
+        win.document.write(clonedDoc);
+        win.document.close();
+        showToast("Opened cloned site in a new tab.");
       } catch (err) {
-        console.error("Clone error:", err);
-        showToast("Could not clone tab. Check browser pop-up settings.");
+        showToast("Unable to open cloned tab.");
       }
     }
 
-    /**
-     * =========================================================================
-     * 7. UTILITY HELPERS
-     * =========================================================================
-     */
+    // iPhone Cast & Remote Control Logic
+    async function scanVideoDevices() {
+      const select = document.getElementById("videoInputList");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        select.innerHTML = `<option value="">Video capture API unavailable</option>`;
+        return;
+      }
+      try {
+        const list = await navigator.mediaDevices.enumerateDevices();
+        const cams = list.filter(d => d.kind === "videoinput");
+        if (!cams.length) {
+          select.innerHTML = `<option value="">No capture cards or cameras found</option>`;
+          return;
+        }
+        select.innerHTML = cams.map((c, i) =>
+          `<option value="${escapeHtml(c.deviceId)}">${escapeHtml(c.label || `Video Input #${i + 1}`)}</option>`
+        ).join("");
+      } catch (err) {
+        select.innerHTML = `<option value="">Allow camera permission to list inputs</option>`;
+      }
+    }
+
+    async function startWindowCapture() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        showToast("Screen/window capture is not supported in this browser.");
+        return;
+      }
+      try {
+        stopCastStream(false);
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        stream.getVideoTracks().forEach(t => t.addEventListener("ended", () => stopCastStream(true)));
+        bindCastVideo(stream);
+        showToast("Window cast connected.");
+      } catch (err) {
+        showToast("Window selection cancelled.");
+      }
+    }
+
+    async function startUsbCapture() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("USB/Camera capture is not supported in this browser.");
+        return;
+      }
+      const devId = document.getElementById("videoInputList").value;
+      try {
+        stopCastStream(false);
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: devId ? { deviceId: { exact: devId } } : true,
+          audio: true
+        });
+        bindCastVideo(stream);
+        await scanVideoDevices();
+        showToast("USB / Capture card connected.");
+      } catch (err) {
+        showToast("Could not open video input. Check permissions.");
+      }
+    }
+
+    function bindCastVideo(stream) {
+      castMediaStream = stream;
+      const vid = document.getElementById("castVideoEl");
+      const ifr = document.getElementById("castIframeEl");
+      const empty = document.getElementById("castEmptyPlaceholder");
+      const surface = document.getElementById("touchSurface");
+
+      ifr.classList.add("hidden");
+      ifr.src = "about:blank";
+      empty.classList.add("hidden");
+
+      vid.srcObject = stream;
+      vid.classList.remove("hidden");
+      surface.classList.remove("hidden");
+      vid.play().catch(() => {});
+    }
+
+    function connectStreamUrl(e) {
+      e.preventDefault();
+      let url = document.getElementById("streamUrlField").value.trim();
+      if (!url) return;
+      if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        url = "https://" + url;
+      }
+      stopCastStream(false);
+
+      const vid = document.getElementById("castVideoEl");
+      const ifr = document.getElementById("castIframeEl");
+      const empty = document.getElementById("castEmptyPlaceholder");
+      const surface = document.getElementById("touchSurface");
+
+      vid.classList.add("hidden");
+      surface.classList.add("hidden");
+      empty.classList.add("hidden");
+
+      ifr.src = url;
+      ifr.classList.remove("hidden");
+      showToast("Embedded stream URL loaded.");
+    }
+
+    function stopCastStream(notify = true) {
+      if (castMediaStream) {
+        castMediaStream.getTracks().forEach(t => t.stop());
+        castMediaStream = null;
+      }
+      const vid = document.getElementById("castVideoEl");
+      const ifr = document.getElementById("castIframeEl");
+      const empty = document.getElementById("castEmptyPlaceholder");
+      const surface = document.getElementById("touchSurface");
+
+      vid.pause();
+      vid.srcObject = null;
+      vid.classList.add("hidden");
+      surface.classList.add("hidden");
+
+      ifr.src = "about:blank";
+      ifr.classList.add("hidden");
+      empty.classList.remove("hidden");
+
+      if (notify) showToast("Cast feed stopped.");
+    }
+
+    function toggleCastOrientation() {
+      isLandscapeCast = !isLandscapeCast;
+      const box = document.getElementById("iphoneFrameBox");
+      const label = document.getElementById("orientationText");
+      if (isLandscapeCast) {
+        box.classList.remove("max-w-[360px]");
+        box.classList.add("max-w-full");
+        box.style.aspectRatio = "19.5 / 9";
+        label.textContent = "Landscape (19.5:9)";
+      } else {
+        box.classList.remove("max-w-full");
+        box.classList.add("max-w-[360px]");
+        box.style.aspectRatio = "9 / 19.5";
+        label.textContent = "Portrait (9:19.5)";
+      }
+    }
+
+    function initTouchSurface() {
+      const surface = document.getElementById("touchSurface");
+      const pulse = document.getElementById("tapPulse");
+      const readout = document.getElementById("coordReadout");
+      if (!surface) return;
+
+      const getPos = (e) => {
+        const rect = surface.getBoundingClientRect();
+        const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        return { x, y, px: e.clientX - rect.left, py: e.clientY - rect.top };
+      };
+
+      surface.addEventListener("pointerdown", (e) => {
+        const p = getPos(e);
+        dragOrigin = { ...p, ts: Date.now() };
+        pulse.style.left = `${p.px}px`;
+        pulse.style.top = `${p.py}px`;
+        pulse.classList.remove("hidden");
+        readout.textContent = `Touch (${Math.round(p.x * 100)}%, ${Math.round(p.y * 100)}%)`;
+      });
+
+      surface.addEventListener("pointermove", (e) => {
+        if (!dragOrigin) return;
+        const p = getPos(e);
+        pulse.style.left = `${p.px}px`;
+        pulse.style.top = `${p.py}px`;
+        readout.textContent = `Swipe (${Math.round(p.x * 100)}%, ${Math.round(p.y * 100)}%)`;
+      });
+
+      surface.addEventListener("pointerup", (e) => {
+        if (!dragOrigin) return;
+        const end = getPos(e);
+        const delta = Math.hypot(end.x - dragOrigin.x, end.y - dragOrigin.y);
+        setTimeout(() => pulse.classList.add("hidden"), 200);
+
+        if (delta > 0.04) {
+          sendBridgePayload({
+            type: "swipe",
+            startX: Number(dragOrigin.x.toFixed(4)),
+            startY: Number(dragOrigin.y.toFixed(4)),
+            endX: Number(end.x.toFixed(4)),
+            endY: Number(end.y.toFixed(4)),
+            durationMs: Math.max(60, Date.now() - dragOrigin.ts)
+          });
+          readout.textContent = `Swiped to (${Math.round(end.x * 100)}%, ${Math.round(end.y * 100)}%)`;
+        } else {
+          sendBridgePayload({
+            type: "tap",
+            x: Number(end.x.toFixed(4)),
+            y: Number(end.y.toFixed(4))
+          });
+          readout.textContent = `Tapped (${Math.round(end.x * 100)}%, ${Math.round(end.y * 100)}%)`;
+        }
+        dragOrigin = null;
+      });
+    }
+
+    function connectWsBridge() {
+      const url = document.getElementById("wsBridgeEndpoint").value.trim();
+      const pill = document.getElementById("bridgeStatusPill");
+      if (!url) return;
+
+      try {
+        if (wsBridge) wsBridge.close();
+        pill.textContent = "Bridge: Connecting...";
+        const socket = new WebSocket(url);
+
+        socket.onopen = () => {
+          wsBridge = socket;
+          pill.textContent = "Bridge: Connected";
+          pill.className = "px-3.5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-bold text-emerald-300";
+          showToast("Connected to Companion Touch Bridge.");
+        };
+
+        socket.onclose = () => {
+          if (wsBridge === socket) wsBridge = null;
+          pill.textContent = "Bridge: Disconnected";
+          pill.className = "px-3.5 py-2 rounded-2xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-400";
+        };
+
+        socket.onerror = () => {
+          showToast("Bridge not reachable. Click 'View Companion Script' for setup.");
+        };
+      } catch (err) {
+        showToast("Invalid WebSocket URL.");
+      }
+    }
+
+    function sendBridgePayload(data) {
+      if (wsBridge && wsBridge.readyState === WebSocket.OPEN) {
+        wsBridge.send(JSON.stringify(data));
+      }
+    }
+
+    function triggerPhoneAction(action) {
+      sendBridgePayload({ type: "action", action });
+      if (!wsBridge || wsBridge.readyState !== WebSocket.OPEN) {
+        showToast(`Action "${action}" queued (connect Companion Bridge for live control).`);
+      }
+    }
+
+    function submitPhoneText(e) {
+      e.preventDefault();
+      const field = document.getElementById("remotePhoneText");
+      const val = field.value;
+      if (!val) return;
+      sendBridgePayload({ type: "text", text: val });
+      field.value = "";
+      showToast("Sent text input to iPhone.");
+    }
+
+    function copyBridgeCode() {
+      const box = document.getElementById("bridgeCodeBox");
+      box.select();
+      document.execCommand("copy");
+      showToast("Companion bridge script copied.");
+    }
+
+    // Modal & Utility Helpers
     function openModal(id) {
       document.getElementById(id).classList.remove("hidden");
     }
@@ -1116,16 +1601,16 @@
       document.getElementById(id).classList.add("hidden");
     }
 
-    let toastTimeout;
+    let toastTimer;
     function showToast(msg) {
-      const banner = document.getElementById("toastBanner");
-      const text = document.getElementById("toastMessage");
+      const popup = document.getElementById("toastPopup");
+      const text = document.getElementById("toastText");
       text.textContent = msg;
-      banner.classList.remove("translate-y-24", "opacity-0");
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        banner.classList.add("translate-y-24", "opacity-0");
-      }, 3400);
+      popup.classList.remove("translate-y-24", "opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        popup.classList.add("translate-y-24", "opacity-0");
+      }, 3200);
     }
 
     function escapeHtml(str) {
@@ -1138,7 +1623,7 @@
         .replace(/'/g, "&#039;");
     }
 
-    window.addEventListener("DOMContentLoaded", initPortal);
+    window.addEventListener("DOMContentLoaded", bootPortal);
   </script>
 </body>
 </html>
