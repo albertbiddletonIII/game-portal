@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArcadeHub — Instant Online Games</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0b1120;
+      --bg-card: #131c31;
+      --bg-elevated: #1a2642;
+      --accent-cyan: #00d2ff;
+      --accent-purple: #7c3aed;
+      --accent-emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(0, 210, 255, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 88% 5%, rgba(124, 58, 237, 0.14) 0%, transparent 45%);
+      color: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Strict view isolation so tabs never overlap or partially render */
+    .view-panel {
+      display: none !important;
+      width: 100%;
+    }
+
+    .view-panel.active {
+      display: block !important;
+    }
+
+    /* Full-width responsive Poki-style Bento Grid */
+    .bento-games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      grid-auto-flow: dense;
+      gap: 18px;
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 480px) {
+      .bento-games-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+    }
+
+    .tile-card {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    @media (min-width: 640px) {
+      .tile-featured {
+        grid-column: span 2;
+        grid-row: span 2;
+      }
+    }
+
+    .game-tile {
+      background: var(--bg-card);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    .game-tile:hover {
+      transform: translateY(-5px) scale(1.02);
+      border-color: rgba(0, 210, 255, 0.65);
+      box-shadow: 0 18px 30px -6px rgba(0, 0, 0, 0.6), 0 0 22px rgba(0, 210, 255, 0.28);
+    }
+
+    .game-tile:hover .game-cover {
+      transform: scale(1.07);
+    }
+
+    .game-cover {
+      transition: transform 0.35s ease;
+    }
+
+    .game-gradient-mask {
+      background: linear-gradient(to top, rgba(11, 17, 32, 0.96) 0%, rgba(11, 17, 32, 0.45) 55%, transparent 100%);
+    }
+
+    .blank-tile {
+      background: rgba(19, 28, 49, 0.55);
+      border: 2px dashed rgba(148, 163, 184, 0.24);
+    }
+
+    .blank-tile.creator-unlocked {
+      cursor: pointer;
+      border-color: rgba(0, 210, 255, 0.45);
+      background: rgba(0, 210, 255, 0.06);
+    }
+
+    .blank-tile.creator-unlocked:hover {
+      transform: translateY(-4px) scale(1.02);
+      border-color: #00d2ff;
+      background: rgba(0, 210, 255, 0.14);
+      box-shadow: 0 14px 26px -8px rgba(0, 210, 255, 0.32);
+    }
+
+    .nav-tab-btn {
+      transition: all 0.18s ease;
+    }
+
+    .nav-tab-btn.active {
+      background: linear-gradient(135deg, #00d2ff, #38bdf8);
+      color: #06101e;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(0, 210, 255, 0.32);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-40 w-full bg-[#0b1120]/90 backdrop-blur-xl border-b border-slate-800/90 shadow-xl">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Left: Logo & Primary View Tabs -->
+      <div class="flex items-center gap-3 sm:gap-5">
+        <a href="#games" onclick="switchView('games', event)" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400 via-sky-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 group-hover:rotate-6 transition-transform">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-display text-2xl tracking-tight text-white">ArcadeHub</span>
+            <span class="hidden md:inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">Portal</span>
+          </div>
+        </a>
+
+        <nav class="flex items-center gap-1.5 bg-[#131c31] p-1 rounded-2xl border border-slate-800">
+          <button
+            id="tabGamesBtn"
+            onclick="switchView('games')"
+            class="nav-tab-btn active px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer"
+          >
+            🎮 Games
+          </button>
+          <button
+            id="tabModdedBtn"
+            onclick="switchView('modded')"
+            class="nav-tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white cursor-pointer"
+          >
+            🛠️ Modded Games
+          </button>
+        </nav>
+      </div>
+
+      <!-- Center: Search Input -->
+      <div id="headerSearchWrap" class="order-3 lg:order-2 w-full lg:w-80 relative">
+        <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+          </svg>
+        </div>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search games or categories..."
+          oninput="handleSearch(this.value)"
+          class="w-full pl-10 pr-9 py-2 rounded-2xl bg-[#131c31] border border-slate-700/80 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-400 transition"
+        />
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-white cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Right: Creator Lock & Clone Site -->
+      <div class="order-2 lg:order-3 flex items-center gap-2 sm:gap-2.5">
+        <button
+          id="creatorAuthBtn"
+          onclick="handleCreatorButtonClick()"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold bg-[#131c31] hover:bg-[#1a2642] text-slate-200 border border-slate-700/90 transition cursor-pointer"
+        >
+          <span id="creatorLockIcon">🔒</span>
+          <span id="creatorBtnText">Creator</span>
+        </button>
+
+        <button
+          onclick="cloneSiteToNewTab()"
+          title="Open a working copy in a new tab with a different URL"
+          class="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 shadow-lg shadow-emerald-500/20 transition transform active:scale-95 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Clone Site</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Creator Control Bar (Visible only when Creator Mode is unlocked) -->
+    <div id="creatorControlBar" class="hidden w-full bg-gradient-to-r from-cyan-950/90 via-indigo-950/90 to-slate-900 border-t border-cyan-500/30">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-cyan-200">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          <span>Creator Mode Active — Changes on <strong id="activeTabScopeLabel">Games</strong> publish publicly for everyone until you change them.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            onclick="addMoreBlankSlots(6)"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition cursor-pointer"
+          >
+            + Add 6 Blank Slots
+          </button>
+          <button
+            onclick="openExportModal()"
+            class="px-3.5 py-1.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold shadow transition cursor-pointer"
+          >
+            Export Config for GitHub
+          </button>
+          <button
+            onclick="lockCreatorMode()"
+            class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-bold transition cursor-pointer"
+          >
+            Lock
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       VIEW 1: MAIN GAMES GRID VIEW (#gamesView)
+       ========================================================= -->
+  <section id="gamesView" class="view-panel active">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 pt-5 pb-12">
+
+      <!-- Category Filter Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div id="gamesCategoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"></div>
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-400 bg-[#131c31] px-3.5 py-1.5 rounded-2xl border border-slate-800">
+          <span id="gamesSyncStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="gamesGridStatusLabel">0 Games • 18 Blank Creator Slots</span>
+        </div>
+      </div>
+
+      <!-- Empty Search Fallback -->
+      <div id="gamesEmptySearchBox" class="hidden text-center py-16 bg-[#131c31]/70 rounded-3xl border border-slate-800 mb-6">
+        <div class="text-4xl mb-2">🔎</div>
+        <h3 class="font-display text-xl text-white mb-1">No matching games found</h3>
+        <p class="text-sm text-slate-400 mb-4">Clear your search filter or switch back to All categories.</p>
+        <button onclick="clearSearch(); setCategory('All', 'games');" class="px-4 py-2 rounded-2xl bg-cyan-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+          Reset Filters
+        </button>
+      </div>
+
+      <!-- Full-Width Poki-Style Bento Grid -->
+      <div id="gamesGrid" class="bento-games-grid"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 2: MODDED GAMES GRID VIEW (#moddedView)
+       ========================================================= -->
+  <section id="moddedView" class="view-panel">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 pt-5 pb-12">
+
+      <!-- Category Filter Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div id="moddedCategoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"></div>
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-400 bg-[#131c31] px-3.5 py-1.5 rounded-2xl border border-slate-800">
+          <span id="moddedSyncStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="moddedGridStatusLabel">0 Modded Games • 18 Blank Creator Slots</span>
+        </div>
+      </div>
+
+      <!-- Empty Search Fallback -->
+      <div id="moddedEmptySearchBox" class="hidden text-center py-16 bg-[#131c31]/70 rounded-3xl border border-slate-800 mb-6">
+        <div class="text-4xl mb-2">🔎</div>
+        <h3 class="font-display text-xl text-white mb-1">No matching modded games found</h3>
+        <p class="text-sm text-slate-400 mb-4">Clear your search filter or switch back to All categories.</p>
+        <button onclick="clearSearch(); setCategory('All', 'modded');" class="px-4 py-2 rounded-2xl bg-cyan-400 text-slate-950 text-xs font-extrabold cursor-pointer">
+          Reset Filters
+        </button>
+      </div>
+
+      <!-- Full-Width Poki-Style Bento Grid -->
+      <div id="moddedGrid" class="bento-games-grid"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VIEW 3: IN-SITE EMBEDDED GAME PLAYER VIEW (#playerView)
+       ========================================================= -->
+  <section id="playerView" class="view-panel">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
+      <div class="bg-[#131c31] border border-slate-800 rounded-3xl overflow-hidden shadow-2xl">
+        <!-- Player Top Controls -->
+        <div class="px-4 sm:px-6 py-3.5 bg-[#0f172a] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button
+              onclick="returnFromPlayer()"
+              class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold border border-slate-700 transition cursor-pointer"
+            >
+              <span id="backToCatalogText">← Back to Games</span>
+            </button>
+            <div>
+              <h2 id="playerTitle" class="font-display text-lg sm:text-xl text-white leading-tight">Game Title</h2>
+              <span id="playerCategory" class="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Category</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              onclick="reloadCurrentGame()"
+              class="px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition cursor-pointer"
+            >
+              ↻ Reload
+            </button>
+            <button
+              onclick="requestElementFullscreen('gameStageWrapper')"
+              class="px-4 py-2 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+            >
+              ⛶ Fullscreen
+            </button>
+          </div>
+        </div>
+
+        <!-- Embedded Game Iframe Container -->
+        <div id="gameStageWrapper" class="w-full bg-black relative" style="height: min(78vh, 820px); min-height: 440px;">
+          <iframe
+            id="embeddedGameFrame"
+            src="about:blank"
+            class="w-full h-full border-0 block"
+            allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+    <div class="flex items-center gap-2">
+      <span class="font-display text-base text-slate-200">ArcadeHub</span>
+      <span>• GitHub Pages Instant Game Portal</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <button onclick="switchView('games')" class="hover:text-cyan-400 transition cursor-pointer">Games</button>
+      <span>•</span>
+      <button onclick="switchView('modded')" class="hover:text-cyan-400 transition cursor-pointer">Modded Games</button>
+      <span>•</span>
+      <button onclick="cloneSiteToNewTab()" class="hover:text-emerald-400 transition cursor-pointer">Clone Site</button>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       MODALS
+       ========================================================= -->
+
+  <!-- Creator Authentication Modal -->
+  <div id="creatorPinModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#131c31] border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-lg">🔐</div>
+          <h2 class="font-display text-xl text-white">Creator Unlock</h2>
+        </div>
+        <button onclick="closeModal('creatorPinModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+        Enter your creator PIN to unlock blank game spaces and publish public changes for all visitors.
+      </p>
+      <form onsubmit="verifyCreatorPin(event)" class="space-y-4">
+        <input
+          id="creatorPinField"
+          type="password"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="Enter PIN"
+          required
+          class="w-full px-4 py-3 rounded-2xl bg-[#0b1120] border border-slate-700 text-white text-center text-lg tracking-widest focus:outline-none focus:ring-2 focus:ring-cyan-400"
+        />
+        <p id="pinErrorMsg" class="hidden text-xs text-rose-400 text-center font-semibold">Incorrect or rejected PIN. Please try again.</p>
+        <button type="submit" id="creatorUnlockSubmitBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+          Unlock Slots
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Game Slot Modal -->
+  <div id="slotEditorModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#131c31] border border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="slotModalHeading" class="font-display text-xl text-white">Insert Game into Blank Slot</h2>
+        <button onclick="closeModal('slotEditorModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="saveSlotChanges(event)" class="space-y-4">
+        <input type="hidden" id="targetSlotIdx" />
+        <input type="hidden" id="targetSlotScope" value="games" />
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Game Title *</label>
+          <input
+            id="slotTitleField"
+            type="text"
+            placeholder="e.g. Slope, Moto X3M, Retro Bowl"
+            required
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Game URL or Repo Path *</label>
+          <input
+            id="slotUrlField"
+            type="text"
+            placeholder="https://... or ./games/my-game/index.html"
+            required
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
+          />
+          <p class="text-[11px] text-slate-400 mt-1">Publishes immediately to Firebase so every visitor sees this slot until you change it.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">Category</label>
+            <select id="slotCategoryField" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+              <option value="Action">Action</option>
+              <option value="Arcade">Arcade</option>
+              <option value="Puzzle">Puzzle</option>
+              <option value="Sports">Sports</option>
+              <option value="Driving">Driving</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">Tile Size</label>
+            <select id="slotFeaturedField" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+              <option value="false">Standard (1x1)</option>
+              <option value="true">Featured Large (2x2)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Thumbnail Image URL (Optional)</label>
+          <input
+            id="slotThumbField"
+            type="text"
+            placeholder="https://... (leave empty for colorful arcade tile)"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-[#0b1120] border border-slate-700 text-sm text-white focus:outline-none focus:ring-2 focus:ring-cyan-400"
+          />
+        </div>
+
+        <div class="flex items-center justify-between pt-2 gap-3">
+          <button
+            type="button"
+            id="resetBlankSlotBtn"
+            onclick="clearSlotToBlank()"
+            class="hidden px-4 py-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
+          >
+            Reset to Blank
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('slotEditorModal')" class="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">
+              Cancel
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+              Save Game
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Export Config Modal -->
+  <div id="exportConfigModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#131c31] border border-slate-700 rounded-3xl max-w-2xl w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="exportModalHeading" class="font-display text-xl text-white">Export Config for GitHub Pages</h2>
+        <button onclick="closeModal('exportConfigModal')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+        Your changes already sync live via Firebase across all devices and browsers. You can also copy or download the active tab's slot list below as a backup.
+      </p>
+      <textarea
+        id="exportTextarea"
+        readonly
+        rows="10"
+        class="w-full p-3.5 rounded-2xl bg-[#0b1120] border border-slate-800 font-mono text-xs text-emerald-300 focus:outline-none"
+      ></textarea>
+      <div class="flex items-center justify-between mt-4">
+        <button onclick="resetAllSlotsToDefault()" class="text-xs text-rose-400 hover:underline font-semibold cursor-pointer">
+          Reset Public Slots to Default
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="downloadExportSnippet()" class="px-4 py-2 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold cursor-pointer">
+            Download Config
+          </button>
+          <button onclick="copyExportSnippet()" class="px-4 py-2 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold cursor-pointer">
+            Copy Config
+          </button>
+          <button onclick="closeModal('exportConfigModal')" class="px-4 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastPopup" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastText" class="px-4 py-3 rounded-2xl bg-[#1a2642] border border-slate-700 text-white text-xs sm:text-sm font-bold shadow-2xl">
+      Notice
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // FIREBASE REALTIME DATABASE CONFIGURATION
+    // Zero plaintext password or hash is stored in this file.
+    // =========================================================================
+    const FIREBASE_DB_ROOT = "https://database-c5163-default-rtdb.firebaseio.com";
+    const BLANK_MARKER = { __blank: true };
+
+    const STORE_SCOPES = {
+      games: {
+        label: "Games",
+        itemLabel: "Game",
+        defaultIcon: "🎮",
+        endpointUrl: `${FIREBASE_DB_ROOT}/arcadehub_slots.json`,
+        storageKey: "arcadehub_poki_slots_v2",
+        defaultSlots: Array.from({ length: 18 }, () => ({ ...BLANK_MARKER })),
+        slots: [],
+        activeCategory: "All",
+        lastRemoteUpdatedAt: 0,
+        isPublishing: false,
+        ids: {
+          pills: "gamesCategoryPills",
+          grid: "gamesGrid",
+          statusLabel: "gamesGridStatusLabel",
+          statusDot: "gamesSyncStatusDot",
+          emptyBox: "gamesEmptySearchBox",
+          hashPrefix: "#play="
+        }
+      },
+      modded: {
+        label: "Modded Games",
+        itemLabel: "Modded Game",
+        defaultIcon: "🛠️",
+        endpointUrl: `${FIREBASE_DB_ROOT}/arcadehub_modded_slots.json`,
+        storageKey: "arcadehub_poki_modded_slots_v1",
+        defaultSlots: Array.from({ length: 18 }, () => ({ ...BLANK_MARKER })),
+        slots: [],
+        activeCategory: "All",
+        lastRemoteUpdatedAt: 0,
+        isPublishing: false,
+        ids: {
+          pills: "moddedCategoryPills",
+          grid: "moddedGrid",
+          statusLabel: "moddedGridStatusLabel",
+          statusDot: "moddedSyncStatusDot",
+          emptyBox: "moddedEmptySearchBox",
+          hashPrefix: "#modplay="
+        }
+      }
+    };
+
+    const CATEGORIES = ["All", "Action", "Arcade", "Puzzle", "Sports", "Driving", "Custom"];
+    const TILE_GRADIENTS = [
+      "from-cyan-500 via-blue-600 to-indigo-700",
+      "from-emerald-500 via-teal-600 to-cyan-700",
+      "from-violet-500 via-purple-600 to-indigo-700",
+      "from-amber-500 via-orange-600 to-rose-600",
+      "from-pink-500 via-rose-600 to-red-700",
+      "from-sky-500 via-indigo-600 to-purple-700"
+    ];
+
+    let currentCatalogScope = "games";
+    let isCreatorUnlocked = false;
+    let sessionAdminSecret = "";
+    let searchTerm = "";
+    let activeGame = null;
+    let activeGameScope = "games";
+
+    function getScope(scopeName) {
+      return STORE_SCOPES[scopeName] || STORE_SCOPES.games;
+    }
+
+    function isBlankSlot(slot) {
+      return !slot || typeof slot !== "object" || !slot.title || !slot.url;
+    }
+
+    function makeBlankSlot() {
+      return { ...BLANK_MARKER };
+    }
+
+    function normalizeSlotsArray(data, scope) {
+      if (!data) return JSON.parse(JSON.stringify(scope.defaultSlots));
+
+      let entries = [];
+      if (Array.isArray(data)) {
+        entries = data;
+      } else if (typeof data === "object") {
+        const numericKeys = Object.keys(data)
+          .filter(k => /^\d+$/.test(k))
+          .sort((a, b) => Number(a) - Number(b));
+        if (numericKeys.length) {
+          const maxIndex = Math.max(...numericKeys.map(Number));
+          entries = Array.from({ length: maxIndex + 1 }, (_, i) => data[String(i)] ?? makeBlankSlot());
+        }
+      }
+
+      if (!entries.length) return JSON.parse(JSON.stringify(scope.defaultSlots));
+      return entries.map(item => (isBlankSlot(item) ? makeBlankSlot() : item));
+    }
+
+    function serializeSlotsForFirebase(slotList) {
+      const map = {};
+      slotList.forEach((item, idx) => {
+        map[`s_${String(idx).padStart(4, "0")}`] = isBlankSlot(item) ? makeBlankSlot() : item;
+      });
+      return map;
+    }
+
+    function deserializeSlotsFromFirebase(rawSlots, scope) {
+      if (!rawSlots) return null;
+      if (Array.isArray(rawSlots)) {
+        return rawSlots.map(item => (isBlankSlot(item) ? makeBlankSlot() : item));
+      }
+      if (typeof rawSlots === "object") {
+        const keyed = Object.keys(rawSlots)
+          .filter(k => /^s_\d+$/.test(k))
+          .sort();
+        if (keyed.length) {
+          return keyed.map(k => (isBlankSlot(rawSlots[k]) ? makeBlankSlot() : rawSlots[k]));
+        }
+        return normalizeSlotsArray(rawSlots, scope);
+      }
+      return null;
+    }
+
+    async function bootPortal() {
+      Object.keys(STORE_SCOPES).forEach(scopeKey => {
+        const scope = getScope(scopeKey);
+        loadSlotsFromCache(scope);
+        renderCategories(scopeKey);
+        renderGamesGrid(scopeKey);
+      });
+
+      syncCreatorScopeLabel();
+      syncWithUrlHash();
+      window.addEventListener("hashchange", syncWithUrlHash);
+
+      await Promise.all([
+        pullPublicSlotsFromFirebase("games"),
+        pullPublicSlotsFromFirebase("modded")
+      ]);
+
+      setInterval(() => {
+        pullPublicSlotsFromFirebase("games");
+        pullPublicSlotsFromFirebase("modded");
+      }, 4000);
+    }
+
+    function loadSlotsFromCache(scope) {
+      try {
+        const raw = localStorage.getItem(scope.storageKey);
+        if (!raw) {
+          scope.slots = JSON.parse(JSON.stringify(scope.defaultSlots));
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          scope.slots = normalizeSlotsArray(parsed, scope);
+        } else if (parsed && parsed.slots !== undefined) {
+          scope.slots = deserializeSlotsFromFirebase(parsed.slots, scope) || normalizeSlotsArray(parsed.slots, scope);
+          scope.lastRemoteUpdatedAt = Number(parsed.updatedAt || 0);
+        } else {
+          scope.slots = JSON.parse(JSON.stringify(scope.defaultSlots));
+        }
+      } catch (err) {
+        scope.slots = JSON.parse(JSON.stringify(scope.defaultSlots));
+      }
+    }
+
+    function writeLocalCache(scope, updatedAt = scope.lastRemoteUpdatedAt) {
+      try {
+        localStorage.setItem(scope.storageKey, JSON.stringify({
+          slots: serializeSlotsForFirebase(scope.slots),
+          updatedAt
+        }));
+      } catch (err) {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+
+    function setSyncIndicator(scope, state) {
+      const dot = document.getElementById(scope.ids.statusDot);
+      if (!dot) return;
+      if (state === "synced") {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        dot.title = `${scope.label}: Live public sync active`;
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-rose-400";
+        dot.title = `${scope.label}: Database sync issue`;
+      }
+    }
+
+    async function pullPublicSlotsFromFirebase(scopeKey) {
+      const scope = getScope(scopeKey);
+      if (scope.isPublishing) return;
+      try {
+        const res = await fetch(`${scope.endpointUrl}?_=${Date.now()}`, {
+          method: "GET",
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        setSyncIndicator(scope, "synced");
+
+        if (data === null) return;
+
+        const remoteUpdatedAt = Number(data?.updatedAt || 0);
+        const remoteSlots = deserializeSlotsFromFirebase(data?.slots !== undefined ? data.slots : data, scope);
+
+        if (remoteSlots && (remoteUpdatedAt > scope.lastRemoteUpdatedAt || (!remoteUpdatedAt && !scope.lastRemoteUpdatedAt))) {
+          scope.slots = remoteSlots;
+          if (remoteUpdatedAt) scope.lastRemoteUpdatedAt = remoteUpdatedAt;
+          writeLocalCache(scope, scope.lastRemoteUpdatedAt);
+          renderGamesGrid(scopeKey);
+          syncWithUrlHash();
+        }
+      } catch (err) {
+        setSyncIndicator(scope, "error");
+      }
+    }
+
+    async function publishSlotsPublicly(scopeKey, secretOverride) {
+      const scope = getScope(scopeKey);
+      const now = Date.now();
+      const authKey = typeof secretOverride === "string" ? secretOverride : sessionAdminSecret;
+      scope.isPublishing = true;
+
+      try {
+        const res = await fetch(scope.endpointUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slots: serializeSlotsForFirebase(scope.slots),
+            updatedAt: now,
+            authKey
+          })
+        });
+        if (!res.ok) {
+          setSyncIndicator(scope, "error");
+          return false;
+        }
+        scope.lastRemoteUpdatedAt = now;
+        writeLocalCache(scope, now);
+        setSyncIndicator(scope, "synced");
+        return true;
+      } catch (err) {
+        setSyncIndicator(scope, "error");
+        return false;
+      } finally {
+        scope.isPublishing = false;
+      }
+    }
+
+    function syncCreatorScopeLabel() {
+      const labelEl = document.getElementById("activeTabScopeLabel");
+      if (labelEl) {
+        labelEl.textContent = getScope(currentCatalogScope).label;
+      }
+    }
+
+    // Strict View Switcher ('games' | 'modded' | 'player')
+    function switchView(viewName, evt) {
+      if (evt) evt.preventDefault();
+
+      const views = ["games", "modded", "player"];
+      views.forEach(v => {
+        const el = document.getElementById(v + "View");
+        if (el) {
+          el.classList.toggle("active", v === viewName);
+        }
+      });
+
+      const tabGames = document.getElementById("tabGamesBtn");
+      const tabModded = document.getElementById("tabModdedBtn");
+      const searchWrap = document.getElementById("headerSearchWrap");
+
+      if (viewName === "modded") {
+        currentCatalogScope = "modded";
+        tabGames.classList.remove("active");
+        tabModded.classList.add("active");
+        searchWrap.classList.remove("invisible");
+        stopEmbeddedPlayer();
+        syncCreatorScopeLabel();
+        if (window.location.hash !== "#modded") {
+          history.replaceState(null, "", "#modded");
+        }
+      } else if (viewName === "games") {
+        currentCatalogScope = "games";
+        tabModded.classList.remove("active");
+        tabGames.classList.add("active");
+        searchWrap.classList.remove("invisible");
+        stopEmbeddedPlayer();
+        syncCreatorScopeLabel();
+        if (window.location.hash && window.location.hash !== "#games") {
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      } else if (viewName === "player") {
+        const isModdedPlayer = activeGameScope === "modded";
+        tabGames.classList.toggle("active", !isModdedPlayer);
+        tabModded.classList.toggle("active", isModdedPlayer);
+        searchWrap.classList.add("invisible");
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function returnFromPlayer() {
+      switchView(activeGameScope === "modded" ? "modded" : "games");
+    }
+
+    function syncWithUrlHash() {
+      const hash = window.location.hash;
+      if (hash === "#modded") {
+        switchView("modded");
+        return;
+      }
+      if (hash.startsWith("#modplay=")) {
+        const gameId = decodeURIComponent(hash.slice("#modplay=".length));
+        const scope = getScope("modded");
+        const found = scope.slots.find(s => s && !isBlankSlot(s) && s.id === gameId);
+        if (found) {
+          if (!activeGame || activeGame.id !== found.id || activeGameScope !== "modded") {
+            launchEmbeddedGame(found, "modded");
+          }
+          return;
+        }
+      }
+      if (hash.startsWith("#play=")) {
+        const gameId = decodeURIComponent(hash.slice("#play=".length));
+        const scope = getScope("games");
+        const found = scope.slots.find(s => s && !isBlankSlot(s) && s.id === gameId);
+        if (found) {
+          if (!activeGame || activeGame.id !== found.id || activeGameScope !== "games") {
+            launchEmbeddedGame(found, "games");
+          }
+          return;
+        }
+      }
+      if (document.getElementById("playerView").classList.contains("active")) {
+        switchView(activeGameScope === "modded" ? "modded" : "games");
+      }
+    }
+
+    // Category & Search Rendering
+    function renderCategories(scopeKey) {
+      const scope = getScope(scopeKey);
+      const wrap = document.getElementById(scope.ids.pills);
+      if (!wrap) return;
+      wrap.innerHTML = CATEGORIES.map(cat => {
+        const active = scope.activeCategory === cat;
+        return `
+          <button
+            onclick="setCategory('${cat}', '${scopeKey}')"
+            class="px-4 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer ${
+              active
+                ? "bg-cyan-400 text-slate-950 shadow-md shadow-cyan-400/25"
+                : "bg-[#131c31] text-slate-300 hover:bg-[#1a2642] hover:text-white border border-slate-800"
+            }"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function setCategory(cat, scopeKey) {
+      const targetKey = scopeKey || currentCatalogScope;
+      const scope = getScope(targetKey);
+      scope.activeCategory = cat;
+      renderCategories(targetKey);
+      renderGamesGrid(targetKey);
+    }
+
+    function handleSearch(val) {
+      searchTerm = val.trim().toLowerCase();
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchTerm);
+      renderGamesGrid("games");
+      renderGamesGrid("modded");
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      handleSearch("");
+    }
+
+    function renderGamesGrid(scopeKey) {
+      const scope = getScope(scopeKey);
+      const grid = document.getElementById(scope.ids.grid);
+      const emptyBox = document.getElementById(scope.ids.emptyBox);
+      const statusLabel = document.getElementById(scope.ids.statusLabel);
+      if (!grid || !statusLabel) return;
+
+      const filledCount = scope.slots.filter(s => !isBlankSlot(s)).length;
+      const blankCount = scope.slots.length - filledCount;
+      const noun = filledCount === 1 ? scope.itemLabel : `${scope.itemLabel}s`;
+      statusLabel.textContent = `${filledCount} ${noun} • ${blankCount} Blank Slot${blankCount === 1 ? "" : "s"}`;
+
+      let markup = "";
+      let renderedCount = 0;
+
+      scope.slots.forEach((slot, idx) => {
+        if (!isBlankSlot(slot)) {
+          const catMatch = scope.activeCategory === "All" || slot.category === scope.activeCategory;
+          const textMatch = !searchTerm ||
+            slot.title.toLowerCase().includes(searchTerm) ||
+            slot.category.toLowerCase().includes(searchTerm);
+
+          if (!catMatch || !textMatch) return;
+          renderedCount++;
+
+          const featuredClass = slot.featured ? "tile-featured" : "";
+          const grad = slot.gradient || TILE_GRADIENTS[idx % TILE_GRADIENTS.length];
+          const icon = slot.icon || scope.defaultIcon;
+
+          markup += `
+            <div
+              onclick="openGameByIndex(${idx}, '${scopeKey}')"
+              class="tile-card game-tile ${featuredClass} group select-none"
+            >
+              ${slot.thumb
+                ? `<img src="${escapeHtml(slot.thumb)}" alt="${escapeHtml(slot.title)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="game-cover w-full h-full object-cover" />
+                   <div style="display:none" class="game-cover w-full h-full bg-gradient-to-br ${grad} items-center justify-center text-4xl sm:text-5xl">${icon}</div>`
+                : `<div class="game-cover w-full h-full bg-gradient-to-br ${grad} flex items-center justify-center ${slot.featured ? 'text-6xl sm:text-7xl' : 'text-4xl sm:text-5xl'}">${icon}</div>`
+              }
+
+              <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-xl bg-slate-950/75 backdrop-blur-md text-[10px] font-extrabold uppercase tracking-wider text-cyan-300 border border-white/10">
+                ${escapeHtml(slot.category)}
+              </span>
+
+              ${isCreatorUnlocked ? `
+                <button
+                  onclick="event.stopPropagation(); openSlotEditor(${idx}, '${scopeKey}')"
+                  class="absolute top-3 right-3 px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-lg z-10 cursor-pointer"
+                >
+                  ✎ Edit
+                </button>
+              ` : ""}
+
+              <div class="game-gradient-mask absolute inset-x-0 bottom-0 p-3.5 sm:p-4 flex items-end justify-between">
+                <div>
+                  <h3 class="font-display ${slot.featured ? 'text-xl sm:text-2xl' : 'text-sm sm:text-base'} text-white leading-tight drop-shadow">
+                    ${escapeHtml(slot.title)}
+                  </h3>
+                  <span class="text-[11px] text-emerald-300 font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+                    ▶ Play on Site
+                  </span>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          if (searchTerm) return;
+          renderedCount++;
+
+          markup += `
+            <div
+              onclick="handleBlankClick(${idx}, '${scopeKey}')"
+              title="${isCreatorUnlocked ? 'Click to add a ' + scope.itemLabel.toLowerCase() + ' to Blank Slot #' + (idx + 1) : 'Creator-only blank space'}"
+              class="tile-card blank-tile ${isCreatorUnlocked ? 'creator-unlocked' : ''} p-4 flex flex-col items-center justify-center text-center select-none group"
+            >
+              <div class="w-11 h-11 rounded-2xl ${isCreatorUnlocked ? 'bg-cyan-500/20 text-cyan-300 group-hover:scale-110' : 'bg-slate-800/80 text-slate-600'} flex items-center justify-center mb-2 transition-transform">
+                ${isCreatorUnlocked
+                  ? `<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>`
+                  : `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>`
+                }
+              </div>
+              <span class="text-xs font-extrabold ${isCreatorUnlocked ? 'text-cyan-300' : 'text-slate-500'}">
+                ${isCreatorUnlocked ? 'Insert ' + scope.itemLabel : 'Blank Slot #' + (idx + 1)}
+              </span>
+              <span class="text-[10px] text-slate-500 mt-0.5">
+                ${isCreatorUnlocked ? 'Click to add URL' : 'Creator Space'}
+              </span>
+            </div>
+          `;
+        }
+      });
+
+      grid.innerHTML = markup;
+      if (emptyBox) {
+        emptyBox.classList.toggle("hidden", renderedCount > 0);
+      }
+    }
+
+    // In-Site Embedded Game Player
+    function openGameByIndex(idx, scopeKey) {
+      const targetKey = scopeKey || currentCatalogScope;
+      const scope = getScope(targetKey);
+      const game = scope.slots[idx];
+      if (!game || isBlankSlot(game)) return;
+      history.replaceState(null, "", `${scope.ids.hashPrefix}${encodeURIComponent(game.id)}`);
+      launchEmbeddedGame(game, targetKey);
+    }
+
+    function launchEmbeddedGame(game, scopeKey) {
+      const targetKey = scopeKey || currentCatalogScope;
+      const scope = getScope(targetKey);
+      activeGame = game;
+      activeGameScope = targetKey;
+      document.getElementById("backToCatalogText").textContent = `← Back to ${scope.label}`;
+      document.getElementById("playerTitle").textContent = game.title;
+      document.getElementById("playerCategory").textContent = `${scope.label} • ${game.category}`;
+      document.getElementById("embeddedGameFrame").src = game.url;
+      switchView("player");
+    }
+
+    function stopEmbeddedPlayer() {
+      activeGame = null;
+      const frame = document.getElementById("embeddedGameFrame");
+      if (frame) frame.src = "about:blank";
+    }
+
+    function reloadCurrentGame() {
+      if (!activeGame) return;
+      const frame = document.getElementById("embeddedGameFrame");
+      frame.src = "about:blank";
+      setTimeout(() => {
+        frame.src = activeGame.url;
+      }, 60);
+      showToast("Reloading game...");
+    }
+
+    function requestElementFullscreen(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!document.fullscreenElement) {
+        el.requestFullscreen().catch(() => showToast("Fullscreen unavailable in this browser context."));
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    function handleCreatorButtonClick() {
+      if (isCreatorUnlocked) {
+        lockCreatorMode();
+      } else {
+        document.getElementById("creatorPinField").value = "";
+        document.getElementById("pinErrorMsg").classList.add("hidden");
+        openModal("creatorPinModal");
+        setTimeout(() => document.getElementById("creatorPinField").focus(), 60);
+      }
+    }
+
+    // Server-validated PIN check: zero password or hash exists in this HTML source
+    async function verifyCreatorPin(e) {
+      e.preventDefault();
+      const inputVal = document.getElementById("creatorPinField").value.trim();
+      const btn = document.getElementById("creatorUnlockSubmitBtn");
+      if (!inputVal) return;
+
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      try {
+        await pullPublicSlotsFromFirebase(currentCatalogScope);
+        const verified = await publishSlotsPublicly(currentCatalogScope, inputVal);
+        if (verified) {
+          sessionAdminSecret = inputVal;
+          isCreatorUnlocked = true;
+          closeModal("creatorPinModal");
+          syncCreatorUi();
+          showToast("Creator Mode unlocked.");
+        } else {
+          document.getElementById("pinErrorMsg").classList.remove("hidden");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Unlock Slots";
+      }
+    }
+
+    function lockCreatorMode() {
+      isCreatorUnlocked = false;
+      sessionAdminSecret = "";
+      syncCreatorUi();
+      showToast("Creator Mode locked.");
+    }
+
+    function syncCreatorUi() {
+      const bar = document.getElementById("creatorControlBar");
+      const lockIcon = document.getElementById("creatorLockIcon");
+      const btnText = document.getElementById("creatorBtnText");
+      const authBtn = document.getElementById("creatorAuthBtn");
+
+      syncCreatorScopeLabel();
+      if (isCreatorUnlocked) {
+        bar.classList.remove("hidden");
+        lockIcon.textContent = "🔓";
+        btnText.textContent = "Unlocked";
+        authBtn.classList.add("border-cyan-400", "text-cyan-300");
+      } else {
+        bar.classList.add("hidden");
+        lockIcon.textContent = "🔒";
+        btnText.textContent = "Creator";
+        authBtn.classList.remove("border-cyan-400", "text-cyan-300");
+      }
+      renderGamesGrid("games");
+      renderGamesGrid("modded");
+    }
+
+    function handleBlankClick(idx, scopeKey) {
+      if (!isCreatorUnlocked) {
+        showToast("Only the site creator can insert games into blank spaces.");
+        return;
+      }
+      openSlotEditor(idx, scopeKey);
+    }
+
+    function openSlotEditor(idx, scopeKey) {
+      if (!isCreatorUnlocked) return;
+      const targetKey = scopeKey || currentCatalogScope;
+      const scope = getScope(targetKey);
+      const item = !isBlankSlot(scope.slots[idx]) ? scope.slots[idx] : null;
+
+      document.getElementById("targetSlotIdx").value = idx;
+      document.getElementById("targetSlotScope").value = targetKey;
+      document.getElementById("slotModalHeading").textContent = item
+        ? `Edit ${scope.itemLabel} (Slot #${idx + 1})`
+        : `Insert ${scope.itemLabel} into Blank Slot #${idx + 1}`;
+
+      document.getElementById("slotTitleField").value = item ? item.title : "";
+      document.getElementById("slotUrlField").value = item ? item.url : "";
+      document.getElementById("slotCategoryField").value = item ? item.category : "Action";
+      document.getElementById("slotFeaturedField").value = item && item.featured ? "true" : "false";
+      document.getElementById("slotThumbField").value = item ? (item.thumb || "") : "";
+      document.getElementById("resetBlankSlotBtn").classList.toggle("hidden", !item);
+
+      openModal("slotEditorModal");
+    }
+
+    async function saveSlotChanges(e) {
+      e.preventDefault();
+      if (!isCreatorUnlocked) return;
+
+      const idx = parseInt(document.getElementById("targetSlotIdx").value, 10);
+      const targetKey = document.getElementById("targetSlotScope").value || currentCatalogScope;
+      const scope = getScope(targetKey);
+      const title = document.getElementById("slotTitleField").value.trim();
+      let url = document.getElementById("slotUrlField").value.trim();
+      const category = document.getElementById("slotCategoryField").value;
+      const featured = document.getElementById("slotFeaturedField").value === "true";
+      const thumb = document.getElementById("slotThumbField").value.trim();
+
+      if (
+        url &&
+        !url.startsWith("http://") &&
+        !url.startsWith("https://") &&
+        !url.startsWith("data:") &&
+        !url.startsWith("./") &&
+        !url.startsWith("/")
+      ) {
+        url = "https://" + url;
+      }
+
+      const id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + (idx + 1);
+      const prev = !isBlankSlot(scope.slots[idx]) ? scope.slots[idx] : null;
+
+      scope.slots[idx] = {
+        id,
+        title,
+        url,
+        category,
+        featured,
+        thumb,
+        gradient: prev?.gradient || TILE_GRADIENTS[idx % TILE_GRADIENTS.length],
+        icon: prev?.icon || scope.defaultIcon
+      };
+
+      closeModal("slotEditorModal");
+      renderGamesGrid(targetKey);
+      const ok = await publishSlotsPublicly(targetKey);
+      if (ok) {
+        showToast(`Published "${title}" to ${scope.label} publicly.`);
+      } else {
+        showToast("Write rejected by database rules. Check your Creator PIN.");
+        await pullPublicSlotsFromFirebase(targetKey);
+      }
+    }
+
+    async function clearSlotToBlank() {
+      if (!isCreatorUnlocked) return;
+      const idx = parseInt(document.getElementById("targetSlotIdx").value, 10);
+      const targetKey = document.getElementById("targetSlotScope").value || currentCatalogScope;
+      const scope = getScope(targetKey);
+
+      scope.slots[idx] = makeBlankSlot();
+      closeModal("slotEditorModal");
+      renderGamesGrid(targetKey);
+      const ok = await publishSlotsPublicly(targetKey);
+      if (ok) {
+        showToast(`${scope.label} Slot #${idx + 1} cleared to blank publicly.`);
+      } else {
+        showToast("Write rejected by database rules.");
+        await pullPublicSlotsFromFirebase(targetKey);
+      }
+    }
+
+    async function addMoreBlankSlots(count = 6) {
+      if (!isCreatorUnlocked) return;
+      const scope = getScope(currentCatalogScope);
+      for (let i = 0; i < count; i++) scope.slots.push(makeBlankSlot());
+      renderGamesGrid(currentCatalogScope);
+      const ok = await publishSlotsPublicly(currentCatalogScope);
+      if (ok) {
+        showToast(`Added ${count} public blank slots to ${scope.label}.`);
+      } else {
+        showToast("Write rejected by database rules.");
+        await pullPublicSlotsFromFirebase(currentCatalogScope);
+      }
+    }
+
+    function openExportModal() {
+      const scope = getScope(currentCatalogScope);
+      const cleanExportSlots = scope.slots.map(s => (isBlankSlot(s) ? null : s));
+      document.getElementById("exportModalHeading").textContent = `Export ${scope.label} Config`;
+      document.getElementById("exportTextarea").value = `const DEFAULT_SLOTS = ${JSON.stringify(cleanExportSlots, null, 2)};`;
+      openModal("exportConfigModal");
+    }
+
+    function copyExportSnippet() {
+      const box = document.getElementById("exportTextarea");
+      box.select();
+      document.execCommand("copy");
+      showToast("Config copied! Paste into index.html on GitHub.");
+    }
+
+    function downloadExportSnippet() {
+      const text = document.getElementById("exportTextarea").value;
+      const blob = new Blob([text], { type: "text/javascript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${currentCatalogScope}-slots-config.js`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${currentCatalogScope}-slots-config.js.`);
+    }
+
+    async function resetAllSlotsToDefault() {
+      if (!isCreatorUnlocked) return;
+      const scope = getScope(currentCatalogScope);
+      scope.slots = JSON.parse(JSON.stringify(scope.defaultSlots));
+      closeModal("exportConfigModal");
+      renderGamesGrid(currentCatalogScope);
+      const ok = await publishSlotsPublicly(currentCatalogScope);
+      if (ok) {
+        showToast(`Reset public ${scope.label} slots to default.`);
+      } else {
+        showToast("Write rejected by database rules.");
+        await pullPublicSlotsFromFirebase(currentCatalogScope);
+      }
+    }
+
+    // Clone Site in a new tab with a different URL (about:blank)
+    function cloneSiteToNewTab() {
+      try {
+        const cachePayload = {};
+        Object.keys(STORE_SCOPES).forEach(scopeKey => {
+          const scope = getScope(scopeKey);
+          cachePayload[scope.storageKey] = JSON.stringify({
+            slots: serializeSlotsForFirebase(scope.slots),
+            updatedAt: scope.lastRemoteUpdatedAt
+          });
+        });
+
+        const stateScript = `<script>try{const c=${JSON.stringify(cachePayload)};Object.keys(c).forEach(k=>localStorage.setItem(k,c[k]));}catch(e){}<\/script>`;
+        let clonedDoc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        clonedDoc = clonedDoc.replace("</head>", `${stateScript}\n</head>`);
+
+        const win = window.open("about:blank", "_blank");
+        if (!win) {
+          showToast("Pop-up blocked! Allow pop-ups to open a cloned tab.");
+          return;
+        }
+        win.document.open();
+        win.document.write(clonedDoc);
+        win.document.close();
+        showToast("Opened cloned site in a new tab.");
+      } catch (err) {
+        showToast("Unable to open cloned tab.");
+      }
+    }
+
+    // Modal & Utility Helpers
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const popup = document.getElementById("toastPopup");
+      const text = document.getElementById("toastText");
+      text.textContent = msg;
+      popup.classList.remove("translate-y-24", "opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        popup.classList.add("translate-y-24", "opacity-0");
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    window.addEventListener("DOMContentLoaded", bootPortal);
+  </script>
+</body>
+</html>
