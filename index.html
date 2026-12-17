@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chatter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: #09090b;
+      color: #ffffff;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .font-heading {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .tab-panel {
+      display: none !important;
+    }
+
+    .tab-panel.active {
+      display: block !important;
+    }
+
+    .nav-pill.active {
+      background-color: #facc15;
+      color: #09090b;
+      font-weight: 800;
+    }
+
+    /* Smooth animated Blacklist dropdown overlay */
+    #blacklistDropdown {
+      max-height: 0;
+      opacity: 0;
+      transform: translateY(-10px);
+      overflow: hidden;
+      pointer-events: none;
+      transition: max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.2s ease,
+                  transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #blacklistDropdown.open {
+      max-height: 75vh;
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    /* 3-Bubble Typing Animation */
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .typing-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background-color: #facc15;
+      animation: typingBounce 1.3s infinite ease-in-out both;
+    }
+
+    .typing-dot:nth-child(1) { animation-delay: 0s; }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes typingBounce {
+      0%, 80%, 100% {
+        transform: translateY(0) scale(0.75);
+        opacity: 0.45;
+      }
+      40% {
+        transform: translateY(-4px) scale(1);
+        opacity: 1;
+      }
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-yellow-400 selection:text-black">
+
+  <!-- =========================================================
+       AUTH GATE SCREEN (SHOWN FIRST WHEN NOT SIGNED IN)
+       ========================================================= -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#111111] border border-white/15 rounded-xl p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-3 mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-[#18181b] border border-yellow-400/50 flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M8 14C8 10.134 11.134 7 15 7H27C30.866 7 34 10.134 34 14V21C34 24.866 30.866 28 27 28H15.5L10 32.5V27.2C8.76 25.85 8 24.01 8 22V14Z" fill="#facc15" />
+              <path d="M16 22C16 18.4101 18.9101 15.5 22.5 15.5H35.5C39.0899 15.5 42 18.4101 42 22V29C42 32.5899 39.0899 35.5 35.5 35.5H25.5L19.5 40.5V35.2C17.39 34.04 16 31.71 16 29V22Z" fill="#ffffff" stroke="#09090b" stroke-width="2" />
+              <circle cx="24" cy="25.5" r="1.7" fill="#09090b" />
+              <circle cx="29" cy="25.5" r="1.7" fill="#09090b" />
+              <circle cx="34" cy="25.5" r="1.7" fill="#09090b" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-heading text-xl font-bold text-white tracking-tight">Chatter</h1>
+            <p class="text-xs text-neutral-400">Channels, DMs, Social & Coins</p>
+          </div>
+        </div>
+
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#09090b] border border-white/10 text-xs font-semibold text-white">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+          <span id="authOnlineCount">0 online</span>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 bg-[#09090b] p-1 rounded-lg border border-white/10 mb-6">
+        <button id="authLoginModeBtn" onclick="setAuthMode('login')" class="py-2 rounded-md text-xs font-extrabold bg-yellow-400 text-black transition cursor-pointer">
+          Sign In
+        </button>
+        <button id="authRegisterModeBtn" onclick="setAuthMode('register')" class="py-2 rounded-md text-xs font-bold text-neutral-400 hover:text-white transition cursor-pointer">
+          Create Account
+        </button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-neutral-300 mb-1.5">Username</label>
+          <input
+            id="authUsername"
+            type="text"
+            required
+            maxlength="24"
+            placeholder="username"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
+          />
+          <p id="authUsernameHint" class="hidden text-[11px] text-neutral-400 mt-1">3–24 characters (letters, numbers, underscores). One account per device. Starts with 100 coins.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-neutral-300 mb-1.5">Password</label>
+          <input
+            id="authPassword"
+            type="password"
+            required
+            minlength="4"
+            placeholder="password"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
+          />
+        </div>
+
+        <p id="authErrorBox" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-lg px-3.5 py-2.5 leading-relaxed"></p>
+
+        <button
+          id="authSubmitBtn"
+          type="submit"
+          class="w-full py-2.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold text-sm transition cursor-pointer"
+        >
+          Sign In
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] text-neutral-400">
+        <span>Realtime Sync</span>
+        <span id="dbStatusBadge" class="text-white font-semibold">Connected</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APPLICATION SHELL (SHOWN AFTER SIGN-IN)
+       ========================================================= -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-[#09090b]/95 backdrop-blur border-b border-white/15 relative">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Top-Left: Live Concurrent Users + Brand + Tabs -->
+        <div class="flex items-center gap-3 sm:gap-4 flex-wrap">
+          <!-- Concurrent Online Counter with Glowing Green Dot -->
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#111111] border border-white/15 text-xs font-bold text-white">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+            <span id="headerOnlineCount">0 online</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-md bg-[#111111] border border-yellow-400/50 flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 14C8 10.134 11.134 7 15 7H27C30.866 7 34 10.134 34 14V21C34 24.866 30.866 28 27 28H15.5L10 32.5V27.2C8.76 25.85 8 24.01 8 22V14Z" fill="#facc15" />
+                <path d="M16 22C16 18.4101 18.9101 15.5 22.5 15.5H35.5C39.0899 15.5 42 18.4101 42 22V29C42 32.5899 39.0899 35.5 35.5 35.5H25.5L19.5 40.5V35.2C17.39 34.04 16 31.71 16 29V22Z" fill="#ffffff" stroke="#09090b" stroke-width="2" />
+              </svg>
+            </div>
+            <span class="font-heading text-lg font-bold text-white tracking-tight">Chatter</span>
+          </div>
+
+          <nav class="flex items-center gap-1 bg-[#111111] p-1 rounded-lg border border-white/15 flex-wrap">
+            <button id="navChatBtn" onclick="switchTab('chat')" class="nav-pill active px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold text-neutral-300 hover:text-white transition cursor-pointer">
+              Chat & DMs
+            </button>
+            <button id="navSocialBtn" onclick="switchTab('social')" class="nav-pill px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold text-neutral-300 hover:text-white transition cursor-pointer">
+              Social <span id="friendReqBadge" class="hidden ml-1 px-1.5 py-0.5 rounded bg-yellow-400 text-black text-[10px] font-extrabold">0</span>
+            </button>
+            <button id="navCoinsBtn" onclick="switchTab('coins')" class="nav-pill px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold text-neutral-300 hover:text-white transition cursor-pointer">
+              Casino
+            </button>
+            <button id="navShopBtn" onclick="switchTab('shop')" class="nav-pill px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold text-neutral-300 hover:text-white transition cursor-pointer">
+              Shop
+            </button>
+            <!-- Admin/Owner-Only Blacklist Dropdown Trigger -->
+            <button
+              id="navBlacklistBtn"
+              onclick="toggleBlacklistDropdown()"
+              class="hidden px-3 py-1.5 rounded-md text-xs sm:text-sm font-extrabold text-yellow-400 bg-black hover:bg-neutral-900 border border-yellow-400/50 transition cursor-pointer"
+            >
+              Blacklist <span id="blacklistCountBadge" class="ml-1 px-1.5 py-0.5 rounded bg-yellow-400 text-black text-[10px] font-extrabold">0</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Right: Coin Balance, Current User Profile, Sign Out -->
+        <div class="flex items-center gap-2">
+          <button
+            onclick="switchTab('coins')"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#18181b] border border-yellow-400/40 text-yellow-400 text-xs sm:text-sm font-extrabold transition cursor-pointer"
+          >
+            <span id="headerCoinBalance">100</span>
+            <span>Coins</span>
+          </button>
+
+          <button
+            id="headerUserChip"
+            onclick="openUserProfileModal(currentUser.username)"
+            class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-[#18181b] border border-white/15 text-xs sm:text-sm font-bold text-white transition cursor-pointer"
+          >
+            <span id="headerUserTitle" class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/10 text-neutral-200">Member</span>
+            <span id="headerUsername">@user</span>
+            <span id="headerSessionRoleBadge" class="hidden text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-yellow-400 text-black">ADMIN</span>
+          </button>
+
+          <button
+            onclick="signOutUser()"
+            class="px-3 py-1.5 rounded-lg bg-[#111111] hover:bg-white hover:text-black text-neutral-300 border border-white/15 text-xs font-bold transition cursor-pointer"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- Session Admin / Owner Bar (Shown only while unlocked in current session) -->
+      <div id="ownerChannelBar" class="hidden bg-[#141414] border-t border-yellow-400/35">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs font-semibold text-neutral-200">
+            <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+            <span id="sessionBarStatusText">Session Active — Click any profile for <strong>banhammer</strong>, delete messages, or manage channels.</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="ownerGrantCoinsBtn" onclick="openOwnerCoinModal()" class="hidden px-3 py-1 rounded-md bg-white hover:bg-neutral-200 text-black text-xs font-extrabold transition cursor-pointer">
+              Grant Coins
+            </button>
+            <button onclick="openChannelModal(null)" class="px-3 py-1 rounded-md bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold transition cursor-pointer">
+              + New Channel
+            </button>
+            <button onclick="lockOwnerMode()" class="px-3 py-1 rounded-md bg-black hover:bg-neutral-900 text-white border border-white/20 text-xs font-bold transition cursor-pointer">
+              Drop Session
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smooth Animated Blacklist Dropdown Panel (Admin/Owner Only) -->
+      <div id="blacklistDropdown" class="absolute left-0 right-0 top-full z-40 px-4 sm:px-6 pt-2">
+        <div class="max-w-4xl mx-auto bg-[#111111] border border-yellow-400/50 rounded-xl shadow-2xl overflow-hidden">
+          <div class="px-5 py-3.5 bg-[#09090b] border-b border-white/15 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="font-heading text-base font-bold text-white">Blacklist — Banned & Timed-Out Accounts</h3>
+              <p class="text-xs text-neutral-400">Review active restrictions, edit status or duration, or lift restrictions.</p>
+            </div>
+            <button
+              onclick="toggleBlacklistDropdown(false)"
+              class="px-3 py-1 rounded-md bg-[#18181b] hover:bg-white hover:text-black text-white text-xs font-extrabold border border-white/15 cursor-pointer"
+            >
+              Hide
+            </button>
+          </div>
+          <div id="blacklistContent" class="p-4 max-h-[55vh] overflow-y-auto custom-scroll space-y-2.5"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
+
+      <!-- =======================================================
+           TAB 1: PUBLIC CHANNELS & PRIVATE DMs (#chatTab)
+           ======================================================= -->
+      <section id="chatTab" class="tab-panel active">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[72vh]">
+
+          <!-- Left Sidebar: Public Channels & Direct Messages -->
+          <aside class="lg:col-span-3 bg-[#111111] border border-white/15 rounded-xl p-4 flex flex-col gap-5">
+            <!-- Public Channels Section -->
+            <div>
+              <div class="flex items-center justify-between px-2 mb-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-400">Public Channels</span>
+                <button id="sidebarAddChannelBtn" onclick="openChannelModal(null)" class="hidden text-xs font-extrabold text-yellow-400 hover:text-yellow-300 cursor-pointer">+ Add</button>
+              </div>
+              <div id="channelList" class="space-y-1 max-h-60 overflow-y-auto custom-scroll"></div>
+            </div>
+
+            <!-- Direct Messages Section -->
+            <div class="pt-3 border-t border-white/10 flex-1 flex flex-col">
+              <div class="flex items-center justify-between px-2 mb-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-neutral-400">Direct Messages</span>
+              </div>
+              <div class="px-1 mb-2">
+                <select
+                  id="dmStartSelect"
+                  onchange="if(this.value){ openDmWith(this.value); this.value=''; }"
+                  class="w-full px-3 py-2 rounded-lg bg-[#09090b] border border-white/15 text-xs text-white focus:outline-none focus:border-yellow-400"
+                >
+                  <option value="">Message any user...</option>
+                </select>
+              </div>
+              <div id="dmThreadList" class="space-y-1 overflow-y-auto custom-scroll max-h-64"></div>
+            </div>
+          </aside>
+
+          <!-- Right Panel: Active Channel or Private DM Feed -->
+          <div class="lg:col-span-9 bg-[#111111] border border-white/15 rounded-xl flex flex-col overflow-hidden min-h-[72vh]">
+            <!-- Conversation Header -->
+            <div class="px-5 py-3.5 bg-[#0d0d0f] border-b border-white/15 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h2 id="activeConvTitle" class="font-heading text-base font-bold text-white truncate"># general</h2>
+                  <span id="activeConvBadge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-yellow-400 text-black">Public</span>
+                </div>
+                <p id="activeConvSubtitle" class="text-xs text-neutral-400 truncate">Everyone in Chatter can read and chat here.</p>
+              </div>
+              <button
+                id="editActiveChannelBtn"
+                onclick="openChannelModal(activeChannelId)"
+                class="hidden px-3 py-1.5 rounded-md bg-[#18181b] hover:bg-yellow-400 hover:text-black text-yellow-400 border border-white/15 text-xs font-bold transition cursor-pointer shrink-0"
+              >
+                Edit Channel
+              </button>
+            </div>
+
+            <!-- Messages Scroll Feed -->
+            <div id="messageFeed" class="flex-1 p-5 space-y-4 overflow-y-auto custom-scroll max-h-[54vh]"></div>
+
+            <!-- Live Typing Indicator Bar (3-bubble animation above chat bar) -->
+            <div id="typingIndicatorBar" class="hidden px-5 py-2 bg-[#0d0d0f] border-t border-white/10 flex items-center gap-2 text-xs font-semibold text-neutral-200">
+              <span class="typing-dots">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+              </span>
+              <span id="typingIndicatorText">Someone is typing</span>
+            </div>
+
+            <!-- Message Composer -->
+            <form onsubmit="sendChatMessage(event)" class="p-3.5 bg-[#0d0d0f] border-t border-white/15 flex items-center gap-2.5">
+              <input
+                id="messageInput"
+                type="text"
+                required
+                maxlength="600"
+                oninput="handleTypingInput()"
+                placeholder="Write a message..."
+                class="flex-1 min-w-0 px-3.5 py-2.5 rounded-lg bg-[#111111] border border-white/15 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-400"
+              />
+              <button
+                type="submit"
+                class="px-5 py-2.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0"
+              >
+                Send
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- =======================================================
+           TAB 2: SOCIAL & FRIENDS (#socialTab)
+           ======================================================= -->
+      <section id="socialTab" class="tab-panel">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Add Friend / Search Users -->
+          <div class="lg:col-span-5 bg-[#111111] border border-white/15 rounded-xl p-6 space-y-5">
+            <div>
+              <h2 class="font-heading text-lg font-bold text-white mb-1">Find Users & Send Friend Requests</h2>
+              <p class="text-xs text-neutral-400">Click any username anywhere to view their profile, coins, online status, or send a friend request.</p>
+            </div>
+
+            <form onsubmit="handleFriendRequestForm(event)" class="flex gap-2">
+              <input
+                id="friendTargetInput"
+                type="text"
+                required
+                placeholder="Enter exact username..."
+                class="flex-1 min-w-0 px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white focus:outline-none focus:border-yellow-400"
+              />
+              <button type="submit" class="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold transition cursor-pointer shrink-0">
+                Add Friend
+              </button>
+            </form>
+
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-neutral-400 mb-2.5">Incoming Friend Requests</h3>
+              <div id="incomingRequestsList" class="space-y-2"></div>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-neutral-400 mb-2.5">Outgoing Requests</h3>
+              <div id="outgoingRequestsList" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- Friends List & Gift Coins -->
+          <div class="lg:col-span-7 bg-[#111111] border border-white/15 rounded-xl p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-heading text-lg font-bold text-white">Your Friends</h2>
+                <p class="text-xs text-neutral-400">Message friends privately or gift coins directly from your balance.</p>
+              </div>
+              <span id="friendCountPill" class="px-3 py-1 rounded bg-[#09090b] text-yellow-400 border border-yellow-400/35 text-xs font-bold">0 Friends</span>
+            </div>
+
+            <div id="friendsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =======================================================
+           TAB 3: COINS CASINO SIM (#coinsTab)
+           ======================================================= -->
+      <section id="coinsTab" class="tab-panel">
+        <div class="space-y-6">
+          <!-- Casino Banner & Game Selector -->
+          <div class="bg-[#111111] border border-white/15 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="font-heading text-xl font-bold text-white mb-1">Chatter Coin Casino</h2>
+              <p class="text-xs sm:text-sm text-neutral-400">Wager coins in Blackjack, Roulette, Dice High/Low, or Coinflip.</p>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div class="px-4 py-2 rounded-lg bg-[#09090b] border border-yellow-400/40 text-yellow-400 font-extrabold text-sm">
+                Balance: <span id="casinoCoinBalance">100</span> Coins
+              </div>
+              <button onclick="switchTab('shop')" class="px-4 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold text-xs sm:text-sm transition cursor-pointer">
+                Shop
+              </button>
+            </div>
+          </div>
+
+          <!-- Casino Game Tabs -->
+          <div class="flex flex-wrap gap-2">
+            <button id="casinoTabBlackjack" onclick="selectCasinoGame('blackjack')" class="px-4 py-2 rounded-lg bg-yellow-400 text-black text-xs sm:text-sm font-extrabold cursor-pointer">
+              Blackjack
+            </button>
+            <button id="casinoTabRoulette" onclick="selectCasinoGame('roulette')" class="px-4 py-2 rounded-lg bg-[#111111] hover:bg-[#18181b] text-neutral-300 border border-white/15 text-xs sm:text-sm font-bold cursor-pointer">
+              Roulette
+            </button>
+            <button id="casinoTabDice" onclick="selectCasinoGame('dice')" class="px-4 py-2 rounded-lg bg-[#111111] hover:bg-[#18181b] text-neutral-300 border border-white/15 text-xs sm:text-sm font-bold cursor-pointer">
+              Dice High/Low
+            </button>
+            <button id="casinoTabCoinflip" onclick="selectCasinoGame('coinflip')" class="px-4 py-2 rounded-lg bg-[#111111] hover:bg-[#18181b] text-neutral-300 border border-white/15 text-xs sm:text-sm font-bold cursor-pointer">
+              Coinflip
+            </button>
+          </div>
+
+          <!-- GAME A: BLACKJACK -->
+          <div id="gameBlackjack" class="bg-[#111111] border border-white/15 rounded-xl p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-heading text-lg font-bold text-white">Blackjack (Pays 2:1, Natural 21 Pays 2.5:1)</h3>
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold text-neutral-400">Bet:</label>
+                <input id="bjBetInput" type="number" min="1" value="25" class="w-28 px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400" />
+                <button onclick="setBetFromPresets('bjBetInput')" class="px-2.5 py-1.5 rounded-lg bg-[#18181b] text-xs font-bold text-neutral-300 hover:text-white border border-white/10 cursor-pointer">10%</button>
+                <button id="bjDealBtn" onclick="startBlackjackHand()" class="px-4 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold transition cursor-pointer">
+                  Deal Hand
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#09090b] border border-white/10 rounded-lg p-5">
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-neutral-400 mb-2">
+                  Dealer Hand (<span id="bjDealerTotal">0</span>)
+                </div>
+                <div id="bjDealerCards" class="flex flex-wrap gap-2 min-h-[60px] items-center text-xs text-neutral-500">Deal to start a round</div>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-yellow-400 mb-2">
+                  Your Hand (<span id="bjPlayerTotal">0</span>)
+                </div>
+                <div id="bjPlayerCards" class="flex flex-wrap gap-2 min-h-[60px] items-center text-xs text-neutral-500">No active cards</div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <p id="bjStatusText" class="text-sm font-bold text-yellow-400">Place a bet and click Deal Hand.</p>
+              <div class="flex items-center gap-2">
+                <button id="bjHitBtn" onclick="bjHit()" disabled class="px-4 py-2 rounded-lg bg-white disabled:opacity-35 text-black text-xs font-extrabold cursor-pointer">
+                  Hit
+                </button>
+                <button id="bjStandBtn" onclick="bjStand()" disabled class="px-4 py-2 rounded-lg bg-yellow-400 disabled:opacity-35 text-black text-xs font-extrabold cursor-pointer">
+                  Stand
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- GAME B: ROULETTE -->
+          <div id="gameRoulette" class="hidden bg-[#111111] border border-white/15 rounded-xl p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-heading text-lg font-bold text-white">Roulette (0–36)</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="text-xs font-bold text-neutral-400">Bet:</label>
+                <input id="rlBetInput" type="number" min="1" value="25" class="w-28 px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400" />
+                <select id="rlBetType" class="px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-xs font-bold text-white focus:outline-none focus:border-yellow-400">
+                  <option value="red">Red (Pays 2x)</option>
+                  <option value="black">Black (Pays 2x)</option>
+                  <option value="even">Even (Pays 2x)</option>
+                  <option value="odd">Odd (Pays 2x)</option>
+                  <option value="low">1–18 Low (Pays 2x)</option>
+                  <option value="high">19–36 High (Pays 2x)</option>
+                  <option value="dozen1">1st 12 (Pays 3x)</option>
+                  <option value="dozen2">2nd 12 (Pays 3x)</option>
+                  <option value="dozen3">3rd 12 (Pays 3x)</option>
+                  <option value="green">Green 0 (Pays 35x)</option>
+                </select>
+                <button onclick="spinRoulette()" class="px-5 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold transition cursor-pointer">
+                  Spin Wheel
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-[#09090b] border border-white/10 rounded-lg p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <div id="rlResultBall" class="w-14 h-14 rounded-full bg-[#18181b] border-2 border-yellow-400 flex items-center justify-center font-heading text-xl font-bold text-white">
+                  —
+                </div>
+                <div>
+                  <div class="text-xs uppercase tracking-wider font-extrabold text-neutral-400">Last Spin</div>
+                  <div id="rlStatusText" class="text-sm font-bold text-yellow-400">Choose a bet option and spin the wheel.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- GAME C: DICE HIGH / LOW -->
+          <div id="gameDice" class="hidden bg-[#111111] border border-white/15 rounded-xl p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-heading text-lg font-bold text-white">Dice High / Low (2d6 • Target 7)</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="text-xs font-bold text-neutral-400">Bet:</label>
+                <input id="diceBetInput" type="number" min="1" value="20" class="w-28 px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400" />
+                <button onclick="rollDiceGame('low')" class="px-4 py-1.5 rounded-lg bg-[#18181b] hover:bg-white hover:text-black text-white border border-white/15 text-xs font-extrabold cursor-pointer">
+                  Low 2–6 (2x)
+                </button>
+                <button onclick="rollDiceGame('seven')" class="px-4 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold cursor-pointer">
+                  Lucky 7 (5x)
+                </button>
+                <button onclick="rollDiceGame('high')" class="px-4 py-1.5 rounded-lg bg-[#18181b] hover:bg-white hover:text-black text-white border border-white/15 text-xs font-extrabold cursor-pointer">
+                  High 8–12 (2x)
+                </button>
+              </div>
+            </div>
+            <div class="bg-[#09090b] border border-white/10 rounded-lg p-6 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <div id="diceDie1" class="w-12 h-12 rounded-lg bg-[#18181b] border border-white/15 flex items-center justify-center font-heading text-xl font-bold text-yellow-400">-</div>
+                <div id="diceDie2" class="w-12 h-12 rounded-lg bg-[#18181b] border border-white/15 flex items-center justify-center font-heading text-xl font-bold text-yellow-400">-</div>
+              </div>
+              <p id="diceStatusText" class="text-sm font-bold text-yellow-400">Pick Low, Lucky 7, or High to roll two dice.</p>
+            </div>
+          </div>
+
+          <!-- GAME D: COINFLIP -->
+          <div id="gameCoinflip" class="hidden bg-[#111111] border border-white/15 rounded-xl p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="font-heading text-lg font-bold text-white">Coinflip (Pays 2x)</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="text-xs font-bold text-neutral-400">Bet:</label>
+                <input id="cfBetInput" type="number" min="1" value="20" class="w-28 px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400" />
+                <button onclick="flipCoinGame('heads')" class="px-4 py-1.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold cursor-pointer">
+                  Heads
+                </button>
+                <button onclick="flipCoinGame('tails')" class="px-4 py-1.5 rounded-lg bg-white hover:bg-neutral-200 text-black text-xs font-extrabold cursor-pointer">
+                  Tails
+                </button>
+              </div>
+            </div>
+            <div class="bg-[#09090b] border border-white/10 rounded-lg p-6 flex items-center justify-between gap-4">
+              <div id="cfCoinBadge" class="w-14 h-14 rounded-full bg-[#18181b] border-2 border-yellow-400 flex items-center justify-center font-heading text-xs font-extrabold uppercase text-yellow-400">
+                COIN
+              </div>
+              <p id="cfStatusText" class="text-sm font-bold text-yellow-400">Choose Heads or Tails to flip.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =======================================================
+           TAB 4: ESCALATING COIN SHOP (#shopTab)
+           ======================================================= -->
+      <section id="shopTab" class="tab-panel">
+        <div class="space-y-6">
+          <div class="bg-[#111111] border border-white/15 rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="font-heading text-xl font-bold text-white mb-1">Shop — Titles & Profile Banners</h2>
+              <p class="text-xs sm:text-sm text-neutral-400">
+                Unlock titles and banners displayed on your profile card and chat messages.
+              </p>
+            </div>
+            <div class="px-4 py-2 rounded-lg bg-[#09090b] border border-yellow-400/40 text-yellow-400 font-extrabold text-sm">
+              Your Coins: <span id="shopCoinBalance">100</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="shopFilterAll" onclick="setShopFilter('all')" class="px-4 py-1.5 rounded-lg bg-yellow-400 text-black text-xs font-extrabold cursor-pointer">All Items</button>
+            <button id="shopFilterTitle" onclick="setShopFilter('title')" class="px-4 py-1.5 rounded-lg bg-[#111111] hover:bg-[#18181b] text-neutral-300 border border-white/15 text-xs font-bold cursor-pointer">Titles</button>
+            <button id="shopFilterBanner" onclick="setShopFilter('banner')" class="px-4 py-1.5 rounded-lg bg-[#111111] hover:bg-[#18181b] text-neutral-300 border border-white/15 text-xs font-bold cursor-pointer">Profile Banners</button>
+          </div>
+
+          <div id="shopGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 border-t border-white/10 flex items-center justify-between text-xs text-neutral-500">
+      <div class="flex items-center gap-2">
+        <span class="font-heading font-bold text-neutral-300">Chatter</span>
+        <span>• Channels, DMs & Coins</span>
+      </div>
+      <span>Session role resets on exit</span>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       MODALS
+       ========================================================= -->
+
+  <!-- Admin / Owner Password Modal (Triggered by typing 'coolcode') -->
+  <div id="ownerPinModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111111] border border-white/20 rounded-xl max-w-sm w-full p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-heading text-lg font-bold text-white">Panel Access</h3>
+        <button onclick="closeModal('ownerPinModal')" class="text-neutral-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-neutral-400 mb-4">Enter your access code to unlock session moderation, message deletion, and Blacklist tools.</p>
+      <form onsubmit="verifyOwnerPin(event)" class="space-y-4">
+        <input
+          id="ownerPinField"
+          type="password"
+          autocomplete="off"
+          required
+          placeholder="Enter code"
+          class="w-full px-4 py-2.5 rounded-lg bg-[#09090b] border border-white/15 text-white text-center text-sm focus:outline-none focus:border-yellow-400"
+        />
+        <p id="ownerPinError" class="hidden text-xs font-semibold text-rose-400 text-center">Incorrect code.</p>
+        <button id="ownerPinSubmitBtn" type="submit" class="w-full py-2.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold text-sm cursor-pointer">
+          Activate Session
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Owner Coin Grant Modal (Triggered by typing 'moneyrn' anywhere) -->
+  <div id="ownerCoinModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111111] border border-yellow-400/50 rounded-xl max-w-sm w-full p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-heading text-lg font-bold text-white">Grant Coins</h3>
+        <button onclick="closeModal('ownerCoinModal')" class="text-neutral-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-neutral-400 mb-4">Add any coin amount to your account balance.</p>
+      <form onsubmit="submitOwnerCoinGrant(event)" class="space-y-4">
+        <input
+          id="ownerCoinAmountField"
+          type="number"
+          min="1"
+          required
+          placeholder="Amount of coins"
+          class="w-full px-4 py-2.5 rounded-lg bg-[#09090b] border border-white/15 text-yellow-400 font-bold text-center text-sm focus:outline-none focus:border-yellow-400"
+        />
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold text-sm cursor-pointer">
+          Add Coins
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Public Channel Modal -->
+  <div id="channelEditorModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111111] border border-white/20 rounded-xl max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="channelModalTitle" class="font-heading text-lg font-bold text-white">Create Chat Channel</h3>
+        <button onclick="closeModal('channelEditorModal')" class="text-neutral-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="saveChannelChanges(event)" class="space-y-4">
+        <input type="hidden" id="editChannelIdField" />
+        <div>
+          <label class="block text-xs font-bold text-neutral-300 mb-1.5">Channel Name</label>
+          <input
+            id="channelNameField"
+            type="text"
+            required
+            maxlength="32"
+            placeholder="e.g. announcements, trading"
+            class="w-full px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white focus:outline-none focus:border-yellow-400"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-neutral-300 mb-1.5">Channel Topic</label>
+          <input
+            id="channelTopicField"
+            type="text"
+            maxlength="120"
+            placeholder="What is this channel about?"
+            class="w-full px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white focus:outline-none focus:border-yellow-400"
+          />
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button
+            type="button"
+            id="deleteChannelBtn"
+            onclick="deleteSelectedChannel()"
+            class="hidden px-3.5 py-2 rounded-lg bg-[#09090b] hover:bg-rose-950 text-rose-400 border border-rose-500/30 text-xs font-bold cursor-pointer"
+          >
+            Delete Channel
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('channelEditorModal')" class="px-4 py-2 rounded-lg bg-[#18181b] text-neutral-300 text-xs font-bold cursor-pointer">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold cursor-pointer">Save Channel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- User Profile / Friend Request / Gift Coins / Admin banhammer Modal -->
+  <div id="userProfileModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111111] border border-white/20 rounded-xl max-w-md w-full overflow-hidden">
+      <div id="profileBannerPreview" class="h-24 w-full bg-[#18181b] border-b border-white/10 relative p-3.5 flex justify-end items-start">
+        <button onclick="closeModal('userProfileModal')" class="w-7 h-7 rounded bg-black/75 text-white flex items-center justify-center text-xs cursor-pointer">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap mb-1">
+            <span id="profileEquippedTitle" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-neutral-200">Member</span>
+            <span id="profileSessionRoleBadge" class="hidden inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-yellow-400 text-black">ADMIN</span>
+            <span id="profileOnlineStatusBadge" class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#09090b] text-neutral-300 border border-white/10">
+              <span id="profileOnlineDot" class="w-2 h-2 rounded-full bg-neutral-500"></span>
+              <span id="profileOnlineText">Offline</span>
+            </span>
+          </div>
+          <h3 id="profileDisplayUsername" class="font-heading text-2xl font-bold text-white">@username</h3>
+          <p class="text-xs text-yellow-400 font-bold mt-0.5">Balance: <span id="profileCoinAmount">0</span> Coins</p>
+        </div>
+
+        <div id="profileOtherUserActions" class="space-y-3 pt-3 border-t border-white/10">
+          <div class="flex gap-2">
+            <button id="profileFriendActionBtn" onclick="toggleFriendFromProfile()" class="flex-1 py-2 px-4 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold transition cursor-pointer">
+              Send Friend Request
+            </button>
+            <button onclick="openDmFromProfile()" class="flex-1 py-2 px-4 rounded-lg bg-[#18181b] hover:bg-white hover:text-black text-white text-xs font-bold border border-white/15 transition cursor-pointer">
+              Direct Message
+            </button>
+          </div>
+
+          <form onsubmit="giftCoinsFromProfile(event)" class="flex gap-2 pt-1">
+            <input
+              id="giftCoinsAmountInput"
+              type="number"
+              min="1"
+              required
+              placeholder="Gift coins amount..."
+              class="flex-1 min-w-0 px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/15 text-xs font-bold text-yellow-400 focus:outline-none focus:border-yellow-400"
+            />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-white hover:bg-neutral-200 text-black text-xs font-extrabold cursor-pointer shrink-0">
+              Gift Coins
+            </button>
+          </form>
+
+          <!-- Admin/Owner-Exclusive banhammer Button -->
+          <button
+            id="profileBanhammerBtn"
+            onclick="openBanhammerModal(inspectedProfileUser)"
+            class="hidden w-full py-2.5 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold tracking-wide transition cursor-pointer"
+          >
+            banhammer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin banhammer Modal -->
+  <div id="banhammerModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111111] border border-yellow-400/50 rounded-xl max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-heading text-lg font-bold text-white">
+          banhammer — <span id="bhTargetName" class="text-yellow-400">@user</span>
+        </h3>
+        <button onclick="closeModal('banhammerModal')" class="text-neutral-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-neutral-400 mb-4">Choose whether to permanently ban or temporarily time out this account. A reason is required.</p>
+
+      <form onsubmit="submitBanhammerAction(event)" class="space-y-4">
+        <input type="hidden" id="bhTargetUsernameField" />
+
+        <div>
+          <label class="block text-xs font-bold text-neutral-300 mb-1.5">Action Type</label>
+          <select
+            id="bhActionType"
+            onchange="toggleBhDurationFields()"
+            class="w-full px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white font-bold focus:outline-none focus:border-yellow-400"
+          >
+            <option value="timeout">Timeout (Temporary)</option>
+            <option value="ban">Ban (Permanent)</option>
+          </select>
+        </div>
+
+        <div id="bhDurationGroup" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-neutral-300 mb-1.5">Duration</label>
+            <input
+              id="bhDurationValue"
+              type="number"
+              min="1"
+              value="10"
+              class="w-full px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white focus:outline-none focus:border-yellow-400"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-neutral-300 mb-1.5">Unit</label>
+            <select
+              id="bhDurationUnit"
+              class="w-full px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white focus:outline-none focus:border-yellow-400"
+            >
+              <option value="minutes">Minutes</option>
+              <option value="hours">Hours</option>
+              <option value="days">Days</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-neutral-300 mb-1.5">Reason (Required)</label>
+          <textarea
+            id="bhReasonInput"
+            rows="3"
+            required
+            maxlength="240"
+            placeholder="Explain why this user is being banned or timed out..."
+            class="w-full px-3.5 py-2 rounded-lg bg-[#09090b] border border-white/15 text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-400 resize-none"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('banhammerModal')" class="px-4 py-2 rounded-lg bg-[#18181b] text-neutral-300 text-xs font-bold cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-extrabold cursor-pointer">
+            Apply Moderation
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastMessage" class="px-4 py-2.5 rounded-lg bg-[#111111] border border-yellow-400/50 text-white text-xs sm:text-sm font-bold shadow-2xl">
+      Notice
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // FIREBASE ENDPOINTS & CONFIGURATION
+    // =========================================================================
+    const DB_ROOT = "https://database-c5163-default-rtdb.firebaseio.com";
+    const ENDPOINTS = {
+      users: `${DB_ROOT}/chatter_users.json`,
+      channels: `${DB_ROOT}/chatter_channels.json`,
+      messages: `${DB_ROOT}/chatter_messages.json`,
+      dms: `${DB_ROOT}/chatter_dms.json`,
+      friends: `${DB_ROOT}/chatter_friends.json`,
+      claims: `${DB_ROOT}/chatter_monthly_claims.json`,
+      blacklist: `${DB_ROOT}/chatter_blacklist.json`,
+      typing: `${DB_ROOT}/chatter_typing.json`,
+      devices: `${DB_ROOT}/chatter_devices.json`
+    };
+
+    const ADMIN_PASSWORD = "notom";
+    const OWNER_PASSWORD = "nonotom";
+    const OWNER_COIN_TRIGGER = "moneyrn";
+    const MONTHLY_COIN_CODE = "givemethemoney";
+    const MONTHLY_CLAIM_BATCH = "2026-12";
+    const MONTHLY_REWARD_COINS = 10000;
+    const STARTER_COINS = 100;
+    const SESSION_STORAGE_KEY = "chatter_session_user_v1";
+    const DEVICE_STORAGE_KEY = "chatter_device_id_v1";
+    const ONLINE_WINDOW_MS = 25000;
+    const TYPING_WINDOW_MS = 4500;
+
+    const DEFAULT_CHANNELS = {
+      general: {
+        id: "general",
+        name: "general",
+        topic: "Main hangout for everyone in Chatter.",
+        order: 1
+      },
+      casino: {
+        id: "casino",
+        name: "casino-talk",
+        topic: "Big wins, bad beats, and coin trading talk.",
+        order: 2
+      }
+    };
+
+    const SHOP_ITEMS = [
+      // Titles
+      { id: "t_regular", type: "title", name: "Regular", subtitle: "Chat Title", price: 150, badge: "Regular", cssClass: "bg-white/10 text-white border-white/20" },
+      { id: "t_highroller", type: "title", name: "High Roller", subtitle: "Chat Title", price: 1200, badge: "High Roller", cssClass: "bg-yellow-400/15 text-yellow-400 border-yellow-400/40" },
+      { id: "t_shark", type: "title", name: "Card Shark", subtitle: "Chat Title", price: 7500, badge: "Card Shark", cssClass: "bg-white text-black border-white" },
+      { id: "t_whale", type: "title", name: "Vault Whale", subtitle: "Chat Title", price: 50000, badge: "Vault Whale", cssClass: "bg-yellow-400 text-black border-yellow-400" },
+      { id: "t_tycoon", type: "title", name: "Coin Tycoon", subtitle: "Chat Title", price: 250000, badge: "Coin Tycoon", cssClass: "bg-black text-yellow-400 border-yellow-400" },
+      { id: "t_sovereign", type: "title", name: "Sovereign", subtitle: "Chat Title", price: 1500000, badge: "Sovereign", cssClass: "bg-yellow-400 text-black border-white" },
+
+      // Profile Banners
+      { id: "b_sunset", type: "banner", name: "Gold Line", subtitle: "Profile Banner", price: 250, styleClass: "bg-gradient-to-r from-neutral-950 via-neutral-900 to-yellow-500/30" },
+      { id: "b_emerald", type: "banner", name: "Ivory Strip", subtitle: "Profile Banner", price: 2000, styleClass: "bg-gradient-to-r from-neutral-900 via-neutral-800 to-white/25" },
+      { id: "b_neon", type: "banner", name: "Yellow Volt", subtitle: "Profile Banner", price: 15000, styleClass: "bg-gradient-to-r from-yellow-400/35 via-neutral-900 to-black" },
+      { id: "b_obsidian", type: "banner", name: "Carbon Matte", subtitle: "Profile Banner", price: 100000, styleClass: "bg-gradient-to-r from-black via-neutral-900 to-neutral-800" },
+      { id: "b_celestial", type: "banner", name: "Crown Gold", subtitle: "Profile Banner", price: 750000, styleClass: "bg-gradient-to-r from-yellow-500/45 via-amber-500/25 to-neutral-950" },
+      { id: "b_mythic", type: "banner", name: "Monolith", subtitle: "Profile Banner", price: 5000000, styleClass: "bg-gradient-to-r from-white/20 via-yellow-400/35 to-black" }
+    ];
+
+    // Live Application State
+    let authMode = "login";
+    let currentUser = null;
+    let usersMap = {};
+    let channelsMap = { ...DEFAULT_CHANNELS };
+    let messagesMap = {};
+    let dmsMap = {};
+    let friendsMap = {};
+    let claimsMap = {};
+    let blacklistMap = {};
+    let typingMap = {};
+    let devicesMap = {};
+
+    let activeConvType = "channel";
+    let activeChannelId = "general";
+    let activeDmPartner = null;
+    let isSessionAdmin = false;
+    let isSessionOwner = false;
+    let inspectedProfileUser = null;
+    let shopFilter = "all";
+    let secretTypedBuffer = "";
+    let isBlacklistOpen = false;
+    let lastTypingPushTs = 0;
+    let typingClearTimer = null;
+
+    let bjGame = {
+      active: false,
+      bet: 0,
+      deck: [],
+      player: [],
+      dealer: []
+    };
+
+    function hasElevatedSession() {
+      return isSessionAdmin || isSessionOwner;
+    }
+
+    function getSessionRoleLabel() {
+      if (isSessionOwner) return "OWNER";
+      if (isSessionAdmin) return "ADMIN";
+      return null;
+    }
+
+    // =========================================================================
+    // DEVICE ID & SINGLE-ACCOUNT DEVICE LOCK
+    // =========================================================================
+    function getDeviceId() {
+      let devId = null;
+      try {
+        devId = localStorage.getItem(DEVICE_STORAGE_KEY);
+      } catch (e) {}
+
+      if (!devId) {
+        const cookieMatch = document.cookie.match(new RegExp(`(?:^|; )${DEVICE_STORAGE_KEY}=([^;]*)`));
+        if (cookieMatch && cookieMatch[1]) {
+          devId = decodeURIComponent(cookieMatch[1]);
+        }
+      }
+
+      if (!devId) {
+        devId = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      try {
+        localStorage.setItem(DEVICE_STORAGE_KEY, devId);
+      } catch (e) {}
+      document.cookie = `${DEVICE_STORAGE_KEY}=${encodeURIComponent(devId)}; max-age=31536000; path=/; SameSite=Lax`;
+
+      return devId;
+    }
+
+    // =========================================================================
+    // INITIALIZATION, SYNC, ONLINE COUNT & HEARTBEAT
+    // =========================================================================
+    async function initApp() {
+      isSessionAdmin = false;
+      isSessionOwner = false;
+      getDeviceId();
+
+      await refreshAllFirebaseData();
+      updateOnlineUsersCount();
+
+      const savedUsername = sessionStorage.getItem(SESSION_STORAGE_KEY);
+      if (savedUsername && usersMap[savedUsername]) {
+        const modCheck = checkUserModerationStatus(savedUsername);
+        if (modCheck.blocked) {
+          sessionStorage.removeItem(SESSION_STORAGE_KEY);
+          showAuthScreen();
+          showAuthError(modCheck.message);
+        } else {
+          currentUser = usersMap[savedUsername];
+          await sendOnlineHeartbeat();
+          showAuthenticatedApp();
+        }
+      } else {
+        showAuthScreen();
+      }
+
+      document.addEventListener("keydown", handleGlobalSecretKeystroke);
+
+      setInterval(async () => {
+        await refreshAllFirebaseData();
+        updateOnlineUsersCount();
+        if (currentUser) {
+          const modCheck = checkUserModerationStatus(currentUser.username);
+          if (modCheck.blocked) {
+            forceModerationLogout(modCheck.message);
+            return;
+          }
+          if (usersMap[currentUser.username]) {
+            currentUser = usersMap[currentUser.username];
+          }
+          await sendOnlineHeartbeat();
+          renderAllSignedInViews();
+        }
+      }, 2000);
+    }
+
+    async function sendOnlineHeartbeat() {
+      if (!currentUser) return;
+      const now = Date.now();
+      try {
+        await putJson(`${DB_ROOT}/chatter_users/${encodeURIComponent(currentUser.username)}/lastActive.json`, now);
+        if (usersMap[currentUser.username]) {
+          usersMap[currentUser.username].lastActive = now;
+        }
+      } catch (e) {}
+    }
+
+    function isUserOnline(profile) {
+      if (!profile || !profile.lastActive) return false;
+      return (Date.now() - Number(profile.lastActive)) <= ONLINE_WINDOW_MS;
+    }
+
+    function updateOnlineUsersCount() {
+      const count = Object.values(usersMap || {}).filter(u => isUserOnline(u)).length;
+      const label = `${count} online`;
+      const headerEl = document.getElementById("headerOnlineCount");
+      const authEl = document.getElementById("authOnlineCount");
+      if (headerEl) headerEl.textContent = label;
+      if (authEl) authEl.textContent = label;
+    }
+
+    async function fetchJson(url) {
+      const res = await fetch(`${url}?_=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function putJson(url, payload) {
+      const res = await fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    }
+
+    async function refreshAllFirebaseData() {
+      try {
+        const [u, c, m, d, f, cl, bl, ty, dv] = await Promise.all([
+          fetchJson(ENDPOINTS.users).catch(() => null),
+          fetchJson(ENDPOINTS.channels).catch(() => null),
+          fetchJson(ENDPOINTS.messages).catch(() => null),
+          fetchJson(ENDPOINTS.dms).catch(() => null),
+          fetchJson(ENDPOINTS.friends).catch(() => null),
+          fetchJson(ENDPOINTS.claims).catch(() => null),
+          fetchJson(ENDPOINTS.blacklist).catch(() => null),
+          fetchJson(ENDPOINTS.typing).catch(() => null),
+          fetchJson(ENDPOINTS.devices).catch(() => null)
+        ]);
+
+        usersMap = u && typeof u === "object" ? u : {};
+        channelsMap = (c && typeof c === "object" && Object.keys(c).length) ? c : { ...DEFAULT_CHANNELS };
+        messagesMap = m && typeof m === "object" ? m : {};
+        dmsMap = d && typeof d === "object" ? d : {};
+        friendsMap = f && typeof f === "object" ? f : {};
+        claimsMap = cl && typeof cl === "object" ? cl : {};
+        blacklistMap = bl && typeof bl === "object" ? bl : {};
+        typingMap = ty && typeof ty === "object" ? ty : {};
+        devicesMap = dv && typeof dv === "object" ? dv : {};
+
+        const badge = document.getElementById("dbStatusBadge");
+        if (badge) {
+          badge.textContent = "Connected";
+          badge.className = "text-white font-semibold";
+        }
+      } catch (err) {
+        const badge = document.getElementById("dbStatusBadge");
+        if (badge) {
+          badge.textContent = "Check Rules";
+          badge.className = "text-yellow-400 font-semibold";
+        }
+      }
+    }
+
+    async function hashSecret(text) {
+      const enc = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest("SHA-256", enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    // =========================================================================
+    // TYPING INDICATOR HELPERS
+    // =========================================================================
+    function getActiveTypingRoomKey() {
+      if (activeConvType === "channel") {
+        return `ch_${activeChannelId}`;
+      }
+      if (activeConvType === "dm" && activeDmPartner && currentUser) {
+        return `dm_${getDmThreadKey(currentUser.username, activeDmPartner)}`;
+      }
+      return null;
+    }
+
+    function handleTypingInput() {
+      if (!currentUser) return;
+      const roomKey = getActiveTypingRoomKey();
+      if (!roomKey) return;
+
+      const now = Date.now();
+      if (now - lastTypingPushTs > 1200) {
+        lastTypingPushTs = now;
+        putJson(`${DB_ROOT}/chatter_typing/${encodeURIComponent(roomKey)}/${encodeURIComponent(currentUser.username)}.json`, now).catch(() => {});
+      }
+
+      clearTimeout(typingClearTimer);
+      typingClearTimer = setTimeout(() => {
+        clearMyTypingStatus(roomKey);
+      }, 3500);
+    }
+
+    async function clearMyTypingStatus(roomKey) {
+      if (!currentUser || !roomKey) return;
+      try {
+        await fetch(`${DB_ROOT}/chatter_typing/${encodeURIComponent(roomKey)}/${encodeURIComponent(currentUser.username)}.json`, {
+          method: "DELETE"
+        });
+      } catch (e) {}
+    }
+
+    function renderTypingIndicator() {
+      const bar = document.getElementById("typingIndicatorBar");
+      const textEl = document.getElementById("typingIndicatorText");
+      if (!bar || !textEl || !currentUser) return;
+
+      const roomKey = getActiveTypingRoomKey();
+      const roomData = (roomKey && typingMap[roomKey]) ? typingMap[roomKey] : {};
+      const now = Date.now();
+
+      const activeTypers = Object.entries(roomData)
+        .filter(([user, ts]) => user !== currentUser.username && (now - Number(ts || 0)) <= TYPING_WINDOW_MS)
+        .map(([user]) => `@${user}`);
+
+      if (!activeTypers.length) {
+        bar.classList.add("hidden");
+        return;
+      }
+
+      if (activeTypers.length === 1) {
+        textEl.textContent = `${activeTypers[0]} is typing`;
+      } else if (activeTypers.length === 2) {
+        textEl.textContent = `${activeTypers[0]} and ${activeTypers[1]} are typing`;
+      } else {
+        textEl.textContent = `${activeTypers[0]}, ${activeTypers[1]} and ${activeTypers.length - 2} other(s) are typing`;
+      }
+      bar.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // MODERATION: BAN, TIMEOUT, BLACKLIST CHECK & FORMATTERS
+    // =========================================================================
+    function formatRemainingTime(ms) {
+      if (ms <= 0) return "0 minutes";
+      const totalSeconds = Math.ceil(ms / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      const parts = [];
+      if (days > 0) parts.push(`${days} day${days === 1 ? "" : "s"}`);
+      if (hours > 0) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
+      if (minutes > 0) parts.push(`${minutes} minute${minutes === 1 ? "" : "s"}`);
+      if (!parts.length) parts.push(`${seconds} second${seconds === 1 ? "" : "s"}`);
+      return parts.join(" ");
+    }
+
+    function checkUserModerationStatus(username) {
+      const entry = blacklistMap[username];
+      if (!entry) return { blocked: false };
+
+      if (entry.type === "ban") {
+        return {
+          blocked: true,
+          type: "ban",
+          message: `This account has been banned. Reason: ${entry.reason || "Violation of Chatter rules."}`
+        };
+      }
+
+      if (entry.type === "timeout") {
+        const remainingMs = Number(entry.expiresAt || 0) - Date.now();
+        if (remainingMs > 0) {
+          return {
+            blocked: true,
+            type: "timeout",
+            remainingMs,
+            message: `This account is timed out for ${formatRemainingTime(remainingMs)} for this reason: ${entry.reason || "Violation of Chatter rules."}`
+          };
+        }
+        return { blocked: false, expired: true };
+      }
+
+      return { blocked: false };
+    }
+
+    function forceModerationLogout(reasonMessage) {
+      currentUser = null;
+      isSessionAdmin = false;
+      isSessionOwner = false;
+      isBlacklistOpen = false;
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      toggleBlacklistDropdown(false);
+      closeModal("userProfileModal");
+      closeModal("banhammerModal");
+      closeModal("ownerCoinModal");
+      syncOwnerBar();
+      showAuthScreen();
+      showAuthError(reasonMessage);
+      showToast(reasonMessage);
+    }
+
+    // =========================================================================
+    // AUTHENTICATION (SIGN IN & CREATE ACCOUNT WITH DEVICE LOCK)
+    // =========================================================================
+    function showAuthScreen() {
+      document.getElementById("authScreen").classList.remove("hidden");
+      document.getElementById("appShell").classList.add("hidden");
+    }
+
+    function showAuthenticatedApp() {
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      if (!channelsMap[activeChannelId]) {
+        activeChannelId = Object.keys(channelsMap)[0] || "general";
+      }
+      renderAllSignedInViews();
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const loginBtn = document.getElementById("authLoginModeBtn");
+      const regBtn = document.getElementById("authRegisterModeBtn");
+      const hint = document.getElementById("authUsernameHint");
+      const submitBtn = document.getElementById("authSubmitBtn");
+      document.getElementById("authErrorBox").classList.add("hidden");
+
+      if (mode === "register") {
+        regBtn.className = "py-2 rounded-md text-xs font-extrabold bg-yellow-400 text-black transition cursor-pointer";
+        loginBtn.className = "py-2 rounded-md text-xs font-bold text-neutral-400 hover:text-white transition cursor-pointer";
+        hint.classList.remove("hidden");
+        submitBtn.textContent = "Create Account";
+      } else {
+        loginBtn.className = "py-2 rounded-md text-xs font-extrabold bg-yellow-400 text-black transition cursor-pointer";
+        regBtn.className = "py-2 rounded-md text-xs font-bold text-neutral-400 hover:text-white transition cursor-pointer";
+        hint.classList.add("hidden");
+        submitBtn.textContent = "Sign In";
+      }
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById("authErrorBox");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      await refreshAllFirebaseData();
+
+      const rawUser = document.getElementById("authUsername").value.trim().toLowerCase();
+      const rawPass = document.getElementById("authPassword").value;
+      document.getElementById("authErrorBox").classList.add("hidden");
+
+      if (!/^[a-z0-9_]{3,24}$/.test(rawUser)) {
+        showAuthError("Username must be 3–24 characters using lowercase letters, numbers, or underscores.");
+        return;
+      }
+      if (rawPass.length < 4) {
+        showAuthError("Password must be at least 4 characters.");
+        return;
+      }
+
+      const passHash = await hashSecret(`${rawUser}:${rawPass}`);
+      const devId = getDeviceId();
+
+      if (authMode === "register") {
+        const boundAccount = devicesMap[devId];
+        if (boundAccount && boundAccount.username && boundAccount.username !== rawUser) {
+          showAuthError(`This device is already registered to @${boundAccount.username}. Alternative accounts are not allowed on this device.`);
+          return;
+        }
+        const existingDeviceUser = Object.values(usersMap || {}).find(u => u && u.device
